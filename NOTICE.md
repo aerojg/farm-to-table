@@ -25,9 +25,9 @@
 
 | 번호 | 만든 도구 | 만든 날 | 사용한 플랜 | 상업 이용 조건 확인 | AI 생성 표시 필요 여부 확인 | 파일 위치 |
 |---|---|---|---|---|---|---|
-| 1 | Claude (AI가 SVG 그림 작성) | 2026-12-23 | 확인 필요 | 확인 필요 | 확인 필요 | assets/drawings/bed-leaf.svg |
-| 2 | Claude (AI가 SVG 그림 작성) | 2026-12-23 | 확인 필요 | 확인 필요 | 확인 필요 | assets/drawings/planting-lettuce.svg |
-| 3 | Claude (AI가 SVG 그림 작성) | 2026-12-23 | 확인 필요 | 확인 필요 | 확인 필요 | assets/drawings/harvest-lettuce.svg |
+| 1 | Claude (AI가 SVG 그림 작성) | 2026-12-23 (2026-12-24 다시 그림) | 확인 필요 | 확인 필요 | 확인 필요 | assets/drawings/bed-leaf.svg |
+| 2 | Claude (AI가 SVG 그림 작성) | 2026-12-23 (2026-12-24 다시 그림) | 확인 필요 | 확인 필요 | 확인 필요 | assets/drawings/planting-lettuce.svg |
+| 3 | Claude (AI가 SVG 그림 작성) | 2026-12-23 (2026-12-24 다시 그림) | 확인 필요 | 확인 필요 | 확인 필요 | assets/drawings/harvest-lettuce.svg |
 | 4 | Claude (AI가 SVG 그림 작성) | 2026-12-24 | 확인 필요 | 확인 필요 | 확인 필요 | assets/drawings/planting-potato.svg |
 
 ## 점검 방법
