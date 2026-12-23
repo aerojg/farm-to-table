@@ -11,6 +11,8 @@
 | 번호 | 종류 | 이름 | 출처(주소) | 이용 조건(라이선스) | 상업 이용 | 확인한 날 | 파일 위치 |
 |---|---|---|---|---|---|---|---|
 | 예시 | 글꼴 | (글꼴 이름) | (내려받은 곳 주소) | (조건 이름) | 가능/불가/확인 필요 | 2026-00-00 | app/assets/... |
+| 1 | 사진 | 상추 (한국농수산식품유통공사, 2018) | https://www.kogl.or.kr/recommend/recommendDivView.do?recommendIdx=13035&division=img | 공공누리 제1유형(출처표시) | 가능 | 2026-12-23 | assets/photos/lettuce-red.jpg |
+| 2 | 사진 | 상추 (한국농수산식품유통공사, 2019) | https://www.kogl.or.kr/recommend/recommendDivView.do?recommendIdx=11485&division=img | 공공누리 제1유형(출처표시) | 가능 | 2026-12-23 | assets/photos/lettuce-basket.jpg |
 
 ## AI로 만든 이미지·영상·음성
 
