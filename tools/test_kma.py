@@ -35,16 +35,12 @@ def short_base(now):
 
 
 def mid_time(now):
-    """중기예보의 가장 최근 발표 시각(06시, 18시)."""
-    t = now - timedelta(minutes=30)
-    if t.hour >= 18:
-        return t.strftime("%Y%m%d1800")
-    if t.hour >= 6:
-        return t.strftime("%Y%m%d0600")
-    return (t - timedelta(days=1)).strftime("%Y%m%d1800")
+    """중기예보의 가장 최근 발표 시각. 2026-11-27부터 하루 한 번(18시)만 발표한다."""
+    t = now - timedelta(hours=18, minutes=40)
+    return t.strftime("%Y%m%d1800")
 
 
-def call(path, params, key):
+def fetch(path, params, key):
     """성공하면 (True, 항목 목록, 초), 실패하면 (False, 이유, 초). 주소와 키는 남기지 않는다."""
     q = dict(params, serviceKey=key, dataType="JSON", pageNo=1)
     url = BASE + path + "?" + urllib.parse.urlencode(q)
@@ -67,6 +63,19 @@ def call(path, params, key):
         return False, type(e).__name__, time.time() - start
 
 
+def call(path, params, key):
+    """연결이 끊기면 5초 쉬고 다시 받는다(모두 4번까지). (성공, 내용, 초, 시도 횟수)"""
+    start = time.time()
+    for n in range(1, 5):
+        ok, data, _ = fetch(path, params, key)
+        # 기상청이 답한 오류(자료 없음, 키 오류 등)는 다시 해도 같으므로 그대로 둔다.
+        if ok or data[:2].isdigit() or data.startswith(("HTTP 4", "JSON")):
+            break
+        if n < 4:
+            time.sleep(5)
+    return ok, data, time.time() - start, n
+
+
 def main():
     key = os.environ.get("KMA_SERVICE_KEY", "").strip()
     if not key:
@@ -78,14 +87,16 @@ def main():
     date, btime = short_base(now)
     tmfc = mid_time(now)
     print(f"시험 시각 {now:%Y-%m-%d %H:%M} / 단기 {date} {btime} / 중기 {tmfc}")
-    total = good = 0
+    total = good = again = 0
 
     def run(label, path, params, show):
-        nonlocal total, good
-        ok, data, sec = call(path, params, key)
+        nonlocal total, good, again
+        ok, data, sec, tries = call(path, params, key)
         total += 1
         good += ok
-        print(f"[{'성공' if ok else '실패'}] {label} {sec:.1f}초 {show(data) if ok else data}")
+        again += tries > 1
+        print(f"[{'성공' if ok else '실패'}] {label} {sec:.1f}초 {show(data) if ok else data}"
+              + (f" ({tries}번 시도)" if tries > 1 else ""))
         time.sleep(2)
 
     for name, lat, lon, land, temp in PLACES:
@@ -106,7 +117,7 @@ def main():
         run(f"{i + 1}번째", "VilageFcstInfoService_2.0/getVilageFcst",
             {"base_date": date, "base_time": btime, "nx": nx, "ny": ny, "numOfRows": 10},
             lambda d: "")
-    print(f"결과: {good}/{total} 성공")
+    print(f"결과: {good}/{total} 성공, 다시 받은 요청 {again}건")
     return 0 if good == total else 1
 
 
