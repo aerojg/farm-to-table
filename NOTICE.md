@@ -13,6 +13,13 @@
 | 예시 | 글꼴 | (글꼴 이름) | (내려받은 곳 주소) | (조건 이름) | 가능/불가/확인 필요 | 2026-00-00 | app/assets/... |
 | 1 | 사진 | 상추 (한국농수산식품유통공사, 2018) | https://www.kogl.or.kr/recommend/recommendDivView.do?recommendIdx=13035&division=img | 공공누리 제1유형(출처표시) | 가능 | 2026-12-23 | assets/photos/lettuce-red.jpg |
 | 2 | 사진 | 상추 (한국농수산식품유통공사, 2019) | https://www.kogl.or.kr/recommend/recommendDivView.do?recommendIdx=11485&division=img | 공공누리 제1유형(출처표시) | 가능 | 2026-12-23 | assets/photos/lettuce-basket.jpg |
+| 3 | 사진 | 쑥갓 (한국농수산식품유통공사, 2018) | https://www.kogl.or.kr/recommend/recommendDivView.do?recommendIdx=12883&division=img | 공공누리 제1유형(출처표시) | 가능 | 2026-12-24 | assets/photos/crown-daisy.jpg |
+| 4 | 사진 | 치커리 (한국농수산식품유통공사, 2018) | https://www.kogl.or.kr/recommend/recommendDivView.do?recommendIdx=12855&division=img | 공공누리 제1유형(출처표시) | 가능 | 2026-12-24 | assets/photos/chicory.jpg |
+| 5 | 사진 | 케일 (한국농수산식품유통공사, 2018) | https://www.kogl.or.kr/recommend/recommendDivView.do?recommendIdx=12985&division=img | 공공누리 제1유형(출처표시) | 가능 | 2026-12-24 | assets/photos/kale.jpg |
+| 6 | 사진 | 근대 (한국농수산식품유통공사, 2018) | https://www.kogl.or.kr/recommend/recommendDivView.do?recommendIdx=12837&division=img | 공공누리 제1유형(출처표시) | 가능 | 2026-12-24 | assets/photos/chard.jpg |
+| 7 | 사진 | 당근 (한국농수산식품유통공사, 2018) | https://www.kogl.or.kr/recommend/recommendDivView.do?recommendIdx=33208&division=img | 공공누리 제1유형(출처표시) | 가능 | 2026-12-24 | assets/photos/carrot.jpg |
+| 8 | 사진 | 감자 (한국농수산식품유통공사, 2018) | https://www.kogl.or.kr/recommend/recommendDivView.do?recommendIdx=33196&division=img | 공공누리 제1유형(출처표시) | 가능 | 2026-12-24 | assets/photos/potato.jpg |
+| 9 | 사진 | 대파 (한국농수산식품유통공사, 2019) | https://www.kogl.or.kr/recommend/recommendDivView.do?recommendIdx=11157&division=img | 공공누리 제1유형(출처표시) | 가능 | 2026-12-24 | assets/photos/green-onion.jpg |
 
 ## AI로 만든 이미지·영상·음성
 
