@@ -20,6 +20,7 @@
 | 7 | 사진 | 당근 (한국농수산식품유통공사, 2018) | https://www.kogl.or.kr/recommend/recommendDivView.do?recommendIdx=33208&division=img | 공공누리 제1유형(출처표시) | 가능 | 2026-12-24 | assets/photos/carrot.jpg |
 | 8 | 사진 | 감자 (한국농수산식품유통공사, 2018) | https://www.kogl.or.kr/recommend/recommendDivView.do?recommendIdx=33196&division=img | 공공누리 제1유형(출처표시) | 가능 | 2026-12-24 | assets/photos/potato.jpg |
 | 9 | 사진 | 대파 (한국농수산식품유통공사, 2019) | https://www.kogl.or.kr/recommend/recommendDivView.do?recommendIdx=11157&division=img | 공공누리 제1유형(출처표시) | 가능 | 2026-12-24 | assets/photos/green-onion.jpg |
+| 10 | 사진 | 큰이십팔점박이무당벌레 (국립생태원, 2025) | https://www.kogl.or.kr/recommend/recommendDivView.do?recommendIdx=152212&division=img | 공공누리 제1유형(출처표시) | 가능 | 2026-12-24 | assets/photos/potato-ladybird.jpg |
 
 ## AI로 만든 이미지·영상·음성
 
