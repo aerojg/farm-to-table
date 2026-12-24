@@ -1,0 +1,10 @@
+{
+  "id": "lettuce",
+  "name": "상추",
+  "timing": [
+    {"region": "중부", "method": "씨", "task": "plant", "start": "04-01", "end": "04-20", "text": "4월 상·중순"},
+    {"region": "중부", "method": "모종", "task": "plant", "start": "04-11", "end": "04-20", "text": "4월 중순"}
+  ],
+  "source": "https://www.rda.go.kr/webzine/2020/06/sub4-3.html",
+  "checked": "2026-12-23"
+}
