@@ -59,6 +59,7 @@ data = {
     "timing": [
         {"region": "중부", "method": "씨", "task": "plant", "start": "04-01", "end": "04-20"},
         {"region": "중부", "method": "모종", "task": "plant", "start": "04-11", "end": "04-20"}],
+    "careItems": ["물 주기", "거름 주기", "풀 뽑기", "솎아내기", "바닥 덮기", "날씨 피해", "자란 모습", "그 밖"],
     "harvestDays": {"모종": {"from": 25, "to": 30}},
     "methods": [{"key": "모종", "label": "모종으로 시작"}, {"key": "씨", "label": "씨앗으로 시작"}],
     "photo": img("assets/photos/lettuce-red.jpg", "수확한 상추", "사진: 한국농수산식품유통공사(2018), 공공누리 제1유형"),
@@ -84,7 +85,9 @@ data = {
                     ["경험담 글 2", "https://goodinfo.leedolife.com/ga-eul-sangchu-simneun-sigi-pajong-sigi-mojong-jeongsik-biry/"],
                     ["경험담 글 3", "https://forpet.co.kr/121"],
                     ["경험담 글 4", "https://lifeinsight.kr/entry/%EC%83%81%EC%B6%94-%ED%8C%8C%EC%A2%85%EC%8B%9C%EA%B8%B0-%ED%82%A4%EC%9A%B0%EB%8A%94%EB%B2%95"]]}]}]},
-        {"title": "④ 물 주기", "blocks": [p("흙이 마르지 않게 줍니다. 봄·가을은 3~5일, 여름은 2~3일마다.")]},
+        {"title": "④ 돌보기 (생육 관리)", "blocks": [
+            p("물 주기: 흙이 마르지 않게 줍니다. 봄·가을은 3~5일, 여름은 2~3일마다."),
+            p("거름 주기, 풀 뽑기: 확인 중")]},
         {"title": "⑤ 수확", "blocks": [
             img("assets/drawings/harvest-lettuce.svg", "상추 잎 따는 그림", DRAW),
             items("모종을 심고 25~30일쯤부터, 겉잎부터 땁니다.", "폭 5~6cm, 길이 15~18cm 정도가 알맞습니다."),

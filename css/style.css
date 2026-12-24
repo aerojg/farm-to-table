@@ -39,3 +39,7 @@ button:disabled{opacity:.45;border-style:dashed}
 button.gap{margin-top:14px}
 button.mine{margin-bottom:10px}
 button.mine small{display:block}
+.field textarea{display:block;box-sizing:border-box;width:100%;margin-top:6px;font:inherit;padding:10px;border:3px solid #2f6b2f;border-radius:14px;background:#fff;color:inherit}
+button.differ{display:block;margin:12px 0 0 auto}
+.id{word-break:break-all}
+.notice ul{margin:0}

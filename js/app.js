@@ -164,6 +164,185 @@
     });
   }
 
+  // ── 내 기록: 글. 이 기기에만 저장하고, 저장한 원본 글은 고치지 않는다 ──
+  var flash = "";
+
+  function emptyNotes() { return { v: 1, seq: {}, list: [] }; }
+
+  // 번호는 작물·날짜마다 01부터. 지운 번호는 다시 쓰지 않는다.
+  function addNote(store, cropName, date, data) {
+    var key = iso(date).replace(/-/g, "");
+    var n = (store.seq[key] || 0) + 1;
+    store.seq[key] = n;
+    var note = {
+      id: cropName + "_기록_" + key + "_" + (n < 10 ? "0" : "") + n,
+      date: iso(date), step: data.step, care: data.care || [], text: data.text, differ: !!data.differ, plant: data.plant || null
+    };
+    store.list.push(note);
+    return note;
+  }
+
+  // 읽지 못하면 null. 이때는 덮어쓰지 않는다.
+  function loadNotes(id) {
+    try {
+      var raw = localStorage.getItem("ftt.notes." + id);
+      if (!raw) return emptyNotes();
+      var s = JSON.parse(raw);
+      return s && s.seq && Array.isArray(s.list) ? s : null;
+    } catch (e) { return null; }
+  }
+
+  function saveNotes(id, s) {
+    try { localStorage.setItem("ftt.notes." + id, JSON.stringify(s)); return true; } catch (e) { return false; }
+  }
+
+  function draft(id, value) {
+    try {
+      var k = "ftt.draft." + id;
+      if (value === undefined) return JSON.parse(localStorage.getItem(k));
+      if (value === null) localStorage.removeItem(k); else localStorage.setItem(k, JSON.stringify(value));
+    } catch (e) {}
+    return null;
+  }
+
+  function stepTitle(c, step) {
+    var s = c.sections.filter(function (x) { return x.title.charAt(0) === step; })[0];
+    return s ? s.title.split(":")[0] : "";
+  }
+
+  // 7단계 중 하나를 고르고 글을 쓴다. [설명과 달라요]로 들어오면 그 단계가 골라져 있다.
+  function writeScreen(c, from) {
+    var fromNotes = history.state && history.state.from === "notes";
+    var differ = !!stepTitle(c, from);
+    var key = differ ? c.id + ".differ." + from : c.id;
+    view.appendChild(button(fromNotes ? "← 내 기록으로" : "← 작물로", function () { close(c.id); }));
+    view.appendChild(el("h1", c.name + " 글 쓰기"));
+    if (differ) view.appendChild(el("p", "설명과 다른 점을 적어 주세요.", "notice"));
+    var saved = draft(key) || {};
+    var step = stepTitle(c, saved.step) ? saved.step : (differ ? from : "");
+    view.appendChild(el("h2", "1. 어느 단계입니까"));
+    var row = el("div", "", "grid");
+    var marks = [];
+    var care = Array.isArray(saved.care) ? saved.care : [];
+    var careBox = el("div");
+    function keep() { draft(key, area.value || care.length ? { step: step, care: care, text: area.value } : null); }
+    c.sections.forEach(function (sec) {
+      var no = sec.title.charAt(0), name = stepTitle(c, no).replace(" (중부지방)", "");
+      var b = button("", function () { step = no; markAll(); keep(); warn.hidden = true; });
+      marks.push(function () {
+        var on = step === no;
+        b.textContent = (on ? "✓ " : "") + name;
+        b.className = on ? "on" : "";
+        b.setAttribute("aria-pressed", String(on));
+      });
+      row.appendChild(b);
+    });
+    function markAll() { marks.forEach(function (m) { m(); }); careBox.hidden = step !== "④"; labelText(); }
+    var labelText = function () {};
+    markAll();
+    view.appendChild(row);
+    // ④ 돌보기를 고르면 한 일을 고른다. 여러 개 고를 수 있고 글은 안 써도 된다.
+    careBox.appendChild(el("h3", "무엇을 했습니까"));
+    var how = el("div", "", "notice");
+    var steps = el("ul");
+    ["한 일을 누르면 ✓ 표시가 됩니다. 여러 개 골라도 됩니다.",
+     "글은 안 써도 됩니다. 고른 뒤 [저장]만 눌러도 됩니다.",
+     "병이나 벌레는 위에서 [⑥ 병해충]을 골라 주세요."].forEach(function (t) { steps.appendChild(el("li", t)); });
+    how.appendChild(steps);
+    careBox.appendChild(how);
+    var careRow = el("div", "", "grid");
+    (c.careItems || []).forEach(function (item) {
+      var b = button("", function () {
+        var i = care.indexOf(item);
+        if (i < 0) care.push(item); else care.splice(i, 1);
+        mark(); keep(); warn.hidden = true;
+      });
+      function mark() {
+        var on = care.indexOf(item) >= 0;
+        b.textContent = (on ? "✓ " : "") + item;
+        b.className = on ? "on" : "";
+        b.setAttribute("aria-pressed", String(on));
+      }
+      mark(); careRow.appendChild(b);
+    });
+    careBox.appendChild(careRow);
+    view.appendChild(careBox);
+    view.appendChild(el("h2", "2. 기록"));
+    var lab = el("label", "", "field");
+    var labText = el("span");
+    lab.appendChild(labText);
+    var area = el("textarea");
+    area.rows = 6; area.value = saved.text || "";
+    area.oninput = keep;
+    lab.appendChild(area); view.appendChild(lab);
+    labelText = function () {
+      labText.textContent = step === "④" ? "글 (안 써도 됩니다)" : step ? "글 (꼭 적어 주세요)" : "글";
+    };
+    labelText();
+    var warn = el("p", "", "notice");
+    warn.hidden = true; warn.setAttribute("role", "alert");
+    function tell(t) { warn.textContent = t; warn.hidden = false; }
+    view.appendChild(button("저장", function () {
+      var text = area.value.trim();
+      if (!step) { tell("어느 단계인지 먼저 골라 주세요."); return; }
+      var picked = step === "④" ? (c.careItems || []).filter(function (x) { return care.indexOf(x) >= 0; }) : [];
+      if (step === "④" && !picked.length) { tell("무엇을 했는지 하나 이상 골라 주세요."); return; }
+      if (step !== "④" && !text) { tell("글을 적어 주세요."); return; }
+      var s = loadNotes(c.id);
+      if (s) addNote(s, c.name, todayFromAddress().date, { step: step, care: picked, text: text, differ: differ, plant: loadPlant(c.id) });
+      if (!s || !saveNotes(c.id, s)) { tell("저장하지 못했습니다. 쓴 글을 다른 곳에 옮겨 두세요."); return; }
+      draft(key, null);
+      flash = "저장했습니다";
+      if (fromNotes) history.back();
+      else { history.replaceState(history.state, "", "#" + c.id + "/notes"); render(); }
+    }, "wide gap"));
+    view.appendChild(warn);
+  }
+
+  function notesScreen(c) {
+    view.appendChild(button("← 작물로", function () { close(c.id); }));
+    view.appendChild(el("h1", c.name + " 내 기록"));
+    if (flash) {
+      var ok = el("p", flash, "notice"); ok.setAttribute("role", "status");
+      view.appendChild(ok); flash = "";
+    }
+    view.appendChild(button("글 쓰기", function () { go("#" + c.id + "/write"); }, "wide"));
+    view.appendChild(el("p", "기록은 이 기기의 이 브라우저에만 저장됩니다.", "note"));
+    var list = el("div");
+    view.appendChild(list);
+    var asking = "";
+    function paint() {
+      list.textContent = "";
+      var s = loadNotes(c.id);
+      if (!s) { list.appendChild(el("p", "지난 기록을 읽지 못했습니다.", "notice")); return; }
+      list.appendChild(el("h2", "지난 기록 " + s.list.length + "건"));
+      if (!s.list.length) list.appendChild(el("p", "아직 기록이 없습니다. [글 쓰기]를 눌러 첫 기록을 남겨 보세요."));
+      s.list.slice().reverse().forEach(function (n) {
+        var d = parseDay(n.date);
+        var card = el("div", "", "card");
+        card.appendChild(el("h3", stepTitle(c, n.step)));
+        card.appendChild(el("p", (d ? d.getFullYear() + "년 " + label(d) : n.date) + (n.differ ? " · 설명과 달라요" : "")));
+        if (n.care && n.care.length) card.appendChild(el("p", "한 일: " + n.care.join(", ")));
+        if (n.text) card.appendChild(el("p", n.text, "raw"));
+        card.appendChild(el("p", n.id, "note id"));
+        if (asking !== n.id) {
+          card.appendChild(button("지우기", function () { asking = n.id; paint(); }, "wide"));
+        } else {
+          card.appendChild(el("p", "이 기록을 지울까요? 되돌릴 수 없습니다.", "notice"));
+          var two = el("div", "", "grid");
+          two.appendChild(button("지웁니다", function () {
+            s.list = s.list.filter(function (x) { return x.id !== n.id; });
+            saveNotes(c.id, s); asking = ""; paint();
+          }));
+          two.appendChild(button("그만두기", function () { asking = ""; paint(); }));
+          card.appendChild(two);
+        }
+        list.appendChild(card);
+      });
+    }
+    paint();
+  }
+
   function cropButton(item) {
     var b = el("button", item.crop.name);
     b.type = "button";
@@ -360,6 +539,8 @@
     app.appendChild(figure(c.photo));
     var groups = photoGroups(c, method);
     if (groups.length) app.appendChild(button("사진 모아보기", function () { go("#" + c.id + "/photos"); }, "wide"));
+    function notesButton() { return button("내 기록", function () { go("#" + c.id + "/notes"); }, "wide gap"); }
+    app.appendChild(notesButton());
     c.sections.forEach(function (s) {
       var g = groups.filter(function (x) { return x.title === s.title; })[0];
       var head = el("div", "", "stephead");
@@ -369,7 +550,11 @@
       }, "small"));
       app.appendChild(head);
       s.blocks.forEach(function (x) { block(app, c, x, method); });
+      app.appendChild(button("설명과 달라요", function () {
+        go("#" + c.id + "/write/" + encodeURIComponent(s.title.charAt(0)));
+      }, "small differ"));
     });
+    app.appendChild(notesButton());
     app.appendChild(el("h2", "출처와 확인 날짜"));
     app.appendChild(el("p", "확인한 날: " + c.checked));
     c.sources.forEach(function (l) { app.appendChild(link(l[0], l[1])); });
@@ -396,7 +581,7 @@
   // 화면을 옮긴다. 폰의 뒤로 가기로도 돌아올 수 있게 방문 기록을 남긴다.
   function go(hash) {
     if (location.hash.indexOf("/") < 0) readingAt = window.scrollY;
-    history.pushState({ ftt: true }, "", hash);
+    history.pushState({ ftt: true, from: location.hash.split("/")[1] || "" }, "", hash);
     render();
   }
 
@@ -454,7 +639,7 @@
   function render() {
     var part = location.hash.slice(1).split("/");
     var c = crops.filter(function (x) { return x.id === part[0]; })[0];
-    var over = !!c && (part[1] === "photos" || part[1] === "photo");
+    var over = !!c && ["photos", "photo", "notes", "write"].indexOf(part[1]) >= 0;
     var key = c ? c.id : "";
 
     // 작물 화면은 한 번 만든 것을 그대로 두어, 펼친 칸과 읽던 자리가 남게 한다
@@ -468,7 +653,9 @@
     app.hidden = over; view.hidden = !over;
     if (over) {
       var method = savedMethod(c);
-      if (part[1] === "photo") {
+      if (part[1] === "notes") notesScreen(c);
+      else if (part[1] === "write") writeScreen(c, decodeURIComponent(part[2] || ""));
+      else if (part[1] === "photo") {
         if (!photoScreen(c, method, decodeURIComponent(part[2] || ""), Number(part[3]) || 0)) galleryScreen(c, method);
       } else galleryScreen(c, method);
       window.scrollTo(0, 0);
@@ -488,7 +675,7 @@
     });
   }
 
-  window.FTT = { classify: classify, load: load, photoGroups: photoGroups, plantStatus: plantStatus };
+  window.FTT = { classify: classify, load: load, photoGroups: photoGroups, plantStatus: plantStatus, addNote: addNote, emptyNotes: emptyNotes };
   app = document.getElementById("app");
   if (app) {
     view = el("main"); view.id = "view"; view.hidden = true;
