@@ -176,7 +176,7 @@
     store.seq[key] = n;
     var note = {
       id: cropName + "_기록_" + key + "_" + (n < 10 ? "0" : "") + n,
-      date: iso(date), step: data.step, care: data.care || [], text: data.text, differ: !!data.differ, plant: data.plant || null
+      date: iso(date), made: Date.now(), step: data.step, care: data.care || [], text: data.text, differ: !!data.differ, plant: data.plant || null
     };
     store.list.push(note);
     return note;
@@ -299,48 +299,271 @@
     view.appendChild(warn);
   }
 
+  var urls = []; // 목록에 띄운 사진 주소. 화면을 바꿀 때 돌려준다
+
+  function dropUrls() { urls.forEach(function (u) { URL.revokeObjectURL(u); }); urls = []; }
+
   function notesScreen(c) {
     view.appendChild(button("← 작물로", function () { close(c.id); }));
     view.appendChild(el("h1", c.name + " 내 기록"));
     if (flash) {
-      var ok = el("p", flash, "notice"); ok.setAttribute("role", "status");
-      view.appendChild(ok); flash = "";
+      var good = el("p", flash, "notice"); good.setAttribute("role", "status");
+      view.appendChild(good); flash = "";
     }
-    view.appendChild(button("글 쓰기", function () { go("#" + c.id + "/write"); }, "wide"));
+    var two = el("div", "", "grid");
+    two.appendChild(button("글 쓰기", function () { go("#" + c.id + "/write"); }));
+    two.appendChild(button("사진 넣기", function () { go("#" + c.id + "/photoadd"); }));
+    view.appendChild(two);
     view.appendChild(el("p", "기록은 이 기기의 이 브라우저에만 저장됩니다.", "note"));
     var list = el("div");
     view.appendChild(list);
-    var asking = "";
+    var asking = "", photos = [], photoError = false;
+
+    function removeBox(card, id, remove) {
+      if (asking !== id) {
+        card.appendChild(button("지우기", function () { asking = id; paint(); }, "wide gap"));
+        return;
+      }
+      card.appendChild(el("p", "이 기록을 지울까요? 되돌릴 수 없습니다.", "notice"));
+      var row = el("div", "", "grid");
+      row.appendChild(button("지웁니다", function () { asking = ""; remove(); }));
+      row.appendChild(button("그만두기", function () { asking = ""; paint(); }));
+      card.appendChild(row);
+    }
+
     function paint() {
+      dropUrls();
       list.textContent = "";
       var s = loadNotes(c.id);
-      if (!s) { list.appendChild(el("p", "지난 기록을 읽지 못했습니다.", "notice")); return; }
-      list.appendChild(el("h2", "지난 기록 " + s.list.length + "건"));
-      if (!s.list.length) list.appendChild(el("p", "아직 기록이 없습니다. [글 쓰기]를 눌러 첫 기록을 남겨 보세요."));
-      s.list.slice().reverse().forEach(function (n) {
+      if (!s) list.appendChild(el("p", "지난 글을 읽지 못했습니다.", "notice"));
+      if (photoError) list.appendChild(el("p", "지난 사진을 읽지 못했습니다.", "notice"));
+      var all = (s ? s.list : []).concat(photos).sort(function (a, b) {
+        return a.date !== b.date ? (a.date < b.date ? 1 : -1) : (b.made || 0) - (a.made || 0);
+      });
+      list.appendChild(el("h2", "지난 기록 " + all.length + "건"));
+      if (!all.length) list.appendChild(el("p", "아직 기록이 없습니다. [글 쓰기]나 [사진 넣기]를 눌러 첫 기록을 남겨 보세요."));
+      all.forEach(function (n) {
         var d = parseDay(n.date);
         var card = el("div", "", "card");
         card.appendChild(el("h3", stepTitle(c, n.step)));
         card.appendChild(el("p", (d ? d.getFullYear() + "년 " + label(d) : n.date) + (n.differ ? " · 설명과 달라요" : "")));
-        if (n.care && n.care.length) card.appendChild(el("p", "한 일: " + n.care.join(", ")));
+        if (n.blob) {
+          var url = URL.createObjectURL(n.blob);
+          urls.push(url);
+          var f = el("figure"), img = el("img");
+          img.src = url; img.alt = n.text || stepTitle(c, n.step) + " 사진";
+          f.appendChild(img); card.appendChild(f);
+        }
+        if (n.care && n.care.length) card.appendChild(el("p", (n.blob ? "사진: " : "한 일: ") + n.care.join(", ")));
+        if (n.pest) card.appendChild(el("p", "병해충: " + n.pest));
         if (n.text) card.appendChild(el("p", n.text, "raw"));
         card.appendChild(el("p", n.id, "note id"));
-        if (asking !== n.id) {
-          card.appendChild(button("지우기", function () { asking = n.id; paint(); }, "wide"));
+        if (n.blob) {
+          card.appendChild(button(okLabel(n.ok), function () {
+            n.ok = !n.ok;
+            photoDb("readwrite", function (st) { return st.put(n); }).then(paint, function () { n.ok = !n.ok; paint(); });
+          }, n.ok ? "wide on" : "wide"));
+          removeBox(card, n.id, function () {
+            photoDb("readwrite", function (st) { return st.delete(n.id); }).then(refresh, refresh);
+          });
         } else {
-          card.appendChild(el("p", "이 기록을 지울까요? 되돌릴 수 없습니다.", "notice"));
-          var two = el("div", "", "grid");
-          two.appendChild(button("지웁니다", function () {
+          removeBox(card, n.id, function () {
             s.list = s.list.filter(function (x) { return x.id !== n.id; });
-            saveNotes(c.id, s); asking = ""; paint();
-          }));
-          two.appendChild(button("그만두기", function () { asking = ""; paint(); }));
-          card.appendChild(two);
+            saveNotes(c.id, s); paint();
+          });
         }
         list.appendChild(card);
       });
     }
+
+    function refresh() {
+      photoList(c.id).then(function (found) { photos = found; photoError = false; },
+        function () { photoError = true; })
+        .then(function () { if (list.parentNode === view) paint(); });
+    }
     paint();
+    refresh();
+  }
+
+  // ── 내 기록: 사진. 용량이 커서 IndexedDB 에 담는다 ──
+  var PHOTO_MAX = 2048;
+
+  // 긴 쪽을 2048픽셀로 줄인다. 새로 그리므로 위치 정보 같은 촬영 정보가 남지 않는다.
+  function shrink(file) {
+    return new Promise(function (done, fail) {
+      var url = URL.createObjectURL(file), img = new Image();
+      img.onload = function () {
+        var k = Math.min(1, PHOTO_MAX / Math.max(img.naturalWidth, img.naturalHeight));
+        var cv = el("canvas");
+        cv.width = Math.round(img.naturalWidth * k); cv.height = Math.round(img.naturalHeight * k);
+        var g = cv.getContext("2d");
+        g.fillStyle = "#fff"; g.fillRect(0, 0, cv.width, cv.height);
+        g.drawImage(img, 0, 0, cv.width, cv.height);
+        URL.revokeObjectURL(url);
+        cv.toBlob(function (b) { if (b) done({ blob: b, w: cv.width, h: cv.height }); else fail(); }, "image/jpeg", 0.85);
+      };
+      img.onerror = function () { URL.revokeObjectURL(url); fail(); };
+      img.src = url;
+    });
+  }
+
+  // 사진 저장소에 한 가지 일을 하고, 끝난 뒤의 결과를 돌려준다
+  function photoDb(mode, work, name) {
+    return new Promise(function (done, fail) {
+      var open = indexedDB.open(name || "ftt", 1);
+      open.onupgradeneeded = function () { open.result.createObjectStore("photos", { keyPath: "id" }); };
+      open.onerror = function () { fail(open.error); };
+      open.onsuccess = function () {
+        var db = open.result, tx = db.transaction("photos", mode);
+        var req = work(tx.objectStore("photos"));
+        tx.oncomplete = function () { db.close(); done(req.result); };
+        tx.onabort = tx.onerror = function () { db.close(); fail(tx.error); };
+      };
+    });
+  }
+
+  function photoList(cropId) {
+    return photoDb("readonly", function (st) { return st.getAll(); }).then(function (all) {
+      return all.filter(function (x) { return x.crop === cropId; });
+    });
+  }
+
+  // 사진 번호도 작물·날짜마다 01부터, 지운 번호는 다시 쓰지 않는다
+  function photoName(store, cropName, date) {
+    var key = iso(date).replace(/-/g, "");
+    if (!store.pseq) store.pseq = {};
+    var n = (store.pseq[key] || 0) + 1;
+    store.pseq[key] = n;
+    return cropName + "_사진_" + key + "_" + (n < 10 ? "0" : "") + n + ".jpg";
+  }
+
+  // 여러 개 또는 하나를 고르는 단추 묶음
+  function chips(names, picked, single, changed) {
+    var row = el("div", "", "grid"), marks = [];
+    names.forEach(function (name) {
+      var b = button("", function () {
+        var i = picked.indexOf(name);
+        if (i >= 0) picked.splice(i, 1);
+        else { if (single) picked.length = 0; picked.push(name); }
+        marks.forEach(function (m) { m(); });
+        if (changed) changed();
+      });
+      marks.push(function () {
+        var on = picked.indexOf(name) >= 0;
+        b.textContent = (on ? "✓ " : "") + name;
+        b.className = on ? "on" : "";
+        b.setAttribute("aria-pressed", String(on));
+      });
+      row.appendChild(b);
+    });
+    marks.forEach(function (m) { m(); });
+    return row;
+  }
+
+  function okLabel(on) { return (on ? "✓ " : "") + "앱에 써도 됨: " + (on ? "됨" : "안 됨"); }
+
+  function photoAddScreen(c) {
+    view.appendChild(button("← 내 기록으로", function () { close(c.id); }));
+    view.appendChild(el("h1", c.name + " 사진 넣기"));
+    var step = "", care = [], pest = [], picture = null, ok = false, busy = false, preview = "";
+    var warn = el("p", "", "notice");
+    warn.hidden = true; warn.setAttribute("role", "alert");
+    function tell(t) { warn.textContent = t; warn.hidden = !t; }
+
+    view.appendChild(el("h2", "1. 어느 단계입니까"));
+    var names = c.sections.map(function (x) { return stepTitle(c, x.title.charAt(0)).replace(" (중부지방)", ""); });
+    var chosen = [];
+    var extra = el("div");
+    view.appendChild(chips(names, chosen, true, function () {
+      step = chosen.length ? chosen[0].charAt(0) : "";
+      care.length = 0; pest.length = 0; tell("");
+      extra.textContent = "";
+      if (step === "④") {
+        extra.appendChild(el("h3", "무엇의 사진입니까 (안 골라도 됩니다)"));
+        extra.appendChild(chips(c.careItems || [], care, false));
+      } else if (step === "⑥") {
+        extra.appendChild(el("h3", "어느 병해충입니까 (안 골라도 됩니다)"));
+        extra.appendChild(chips(c.pests.map(function (p) { return p.name; }).concat("잘 모름"), pest, true));
+      }
+    }));
+    view.appendChild(extra);
+
+    view.appendChild(el("h2", "2. 사진"));
+    var shown = el("div");
+    function chooser(camera) {
+      var input = el("input");
+      input.type = "file"; input.accept = "image/*"; input.hidden = true;
+      if (camera) input.setAttribute("capture", "environment");
+      input.onchange = function () {
+        var file = input.files[0];
+        input.value = "";
+        if (!file) return;
+        busy = true; picture = null; shown.textContent = "";
+        shown.appendChild(el("p", "사진을 준비하고 있습니다.", "note"));
+        tell("");
+        shrink(file).then(function (p) {
+          picture = p; busy = false; shown.textContent = "";
+          var f = el("figure"), img = el("img");
+          if (preview) URL.revokeObjectURL(preview);
+          preview = URL.createObjectURL(p.blob);
+          img.src = preview; img.alt = "고른 사진";
+          f.appendChild(img); f.appendChild(el("figcaption", "고른 사진"));
+          shown.appendChild(f);
+        }, function () {
+          busy = false; shown.textContent = "";
+          tell("이 사진은 열 수 없습니다. 다른 사진을 골라 주세요.");
+        });
+      };
+      view.appendChild(input);
+      return button(camera ? "사진 찍기" : "앨범에서 고르기", function () { input.click(); });
+    }
+    var row = el("div", "", "grid");
+    row.appendChild(chooser(true)); row.appendChild(chooser(false));
+    view.appendChild(row);
+    view.appendChild(el("p", "여기서 찍은 사진은 [저장]을 누르면 앱에 저장됩니다. 폰 앨범에는 안 남을 수 있습니다.", "notice"));
+    view.appendChild(shown);
+
+    var lab = el("label", "한 줄 설명 (안 써도 됩니다)", "field");
+    var text = el("input");
+    text.type = "text"; text.maxLength = 100;
+    lab.appendChild(text); view.appendChild(lab);
+
+    view.appendChild(el("p", "사람 얼굴이나 집 주소가 보이면 [안 됨]으로 두세요.", "note"));
+    var okButton = button(okLabel(false), function () {
+      ok = !ok;
+      okButton.textContent = okLabel(ok); okButton.className = ok ? "wide on" : "wide";
+      okButton.setAttribute("aria-pressed", String(ok));
+    }, "wide");
+    okButton.setAttribute("aria-pressed", "false");
+    view.appendChild(okButton);
+
+    var save = button("저장", function () {
+      if (!step) { tell("어느 단계인지 먼저 골라 주세요."); return; }
+      if (busy) { tell("사진을 준비하고 있습니다. 잠시만 기다려 주세요."); return; }
+      if (!picture) { tell("사진을 찍거나 골라 주세요."); return; }
+      var store = loadNotes(c.id);
+      if (!store) { tell("저장하지 못했습니다. 지난 기록을 읽지 못했습니다."); return; }
+      var date = todayFromAddress().date;
+      var item = {
+        id: photoName(store, c.name, date), v: 1, crop: c.id, date: iso(date), made: Date.now(),
+        step: step, care: care.slice(), pest: pest[0] || "", text: text.value.trim(), ok: ok,
+        plant: loadPlant(c.id), blob: picture.blob, w: picture.w, h: picture.h
+      };
+      save.disabled = true;
+      // 번호를 먼저 남겨야 같은 번호를 두 번 쓰지 않는다
+      if (!saveNotes(c.id, store)) { save.disabled = false; tell("저장하지 못했습니다. 저장 공간을 확인해 주세요."); return; }
+      photoDb("readwrite", function (st) { return st.add(item); }).then(function () {
+        if (navigator.storage && navigator.storage.persist) navigator.storage.persist();
+        if (preview) URL.revokeObjectURL(preview);
+        flash = "저장했습니다";
+        if (location.hash === "#" + c.id + "/photoadd") history.back();
+      }, function () {
+        save.disabled = false;
+        tell("저장하지 못했습니다. 저장 공간이 부족할 수 있습니다.");
+      });
+    }, "wide gap");
+    view.appendChild(save);
+    view.appendChild(warn);
   }
 
   function cropButton(item) {
@@ -639,7 +862,7 @@
   function render() {
     var part = location.hash.slice(1).split("/");
     var c = crops.filter(function (x) { return x.id === part[0]; })[0];
-    var over = !!c && ["photos", "photo", "notes", "write"].indexOf(part[1]) >= 0;
+    var over = !!c && ["photos", "photo", "notes", "write", "photoadd"].indexOf(part[1]) >= 0;
     var key = c ? c.id : "";
 
     // 작물 화면은 한 번 만든 것을 그대로 두어, 펼친 칸과 읽던 자리가 남게 한다
@@ -649,11 +872,13 @@
       shown = key; readingAt = 0;
       if (!over) window.scrollTo(0, 0);
     }
+    dropUrls();
     view.textContent = "";
     app.hidden = over; view.hidden = !over;
     if (over) {
       var method = savedMethod(c);
       if (part[1] === "notes") notesScreen(c);
+      else if (part[1] === "photoadd") photoAddScreen(c);
       else if (part[1] === "write") writeScreen(c, decodeURIComponent(part[2] || ""));
       else if (part[1] === "photo") {
         if (!photoScreen(c, method, decodeURIComponent(part[2] || ""), Number(part[3]) || 0)) galleryScreen(c, method);
@@ -675,7 +900,7 @@
     });
   }
 
-  window.FTT = { classify: classify, load: load, photoGroups: photoGroups, plantStatus: plantStatus, addNote: addNote, emptyNotes: emptyNotes };
+  window.FTT = { classify: classify, load: load, photoGroups: photoGroups, plantStatus: plantStatus, addNote: addNote, emptyNotes: emptyNotes, photoName: photoName, shrink: shrink, photoDb: photoDb };
   app = document.getElementById("app");
   if (app) {
     view = el("main"); view.id = "view"; view.hidden = true;

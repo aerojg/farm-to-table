@@ -43,3 +43,4 @@ button.mine small{display:block}
 button.differ{display:block;margin:12px 0 0 auto}
 .id{word-break:break-all}
 .notice ul{margin:0}
+.field input[type=text]{font-weight:400}
