@@ -21,6 +21,9 @@
 | 8 | 사진 | 감자 (한국농수산식품유통공사, 2018) | https://www.kogl.or.kr/recommend/recommendDivView.do?recommendIdx=33196&division=img | 공공누리 제1유형(출처표시) | 가능 | 2026-12-24 | assets/photos/potato.jpg |
 | 9 | 사진 | 대파 (한국농수산식품유통공사, 2019) | https://www.kogl.or.kr/recommend/recommendDivView.do?recommendIdx=11157&division=img | 공공누리 제1유형(출처표시) | 가능 | 2026-12-24 | assets/photos/green-onion.jpg |
 | 10 | 사진 | 큰이십팔점박이무당벌레 (국립생태원, 2025) | https://www.kogl.or.kr/recommend/recommendDivView.do?recommendIdx=152212&division=img | 공공누리 제1유형(출처표시) | 가능 | 2026-12-24 | assets/photos/potato-ladybird.jpg |
+| 11 | 글·사진 | 조리식품의 레시피 DB (식품의약품안전처, 사진은 주소로 불러옴) | https://www.data.go.kr/data/15060073/openapi.do | 이용허락범위 제한 없음 | 가능 | 2026-12-24 | data/lettuce.json |
+| 12 | 자료 | 농약 등록정보 (농촌진흥청 농약안전정보시스템) | https://psis.rda.go.kr/psis/cont/contentMain.ps?menuId=PS00381 | 출처표시 + 변경금지 (누리집 안내: 수익 이용은 사전 협의) | 확인 필요 | 2026-12-24 | data/lettuce.json |
+| 13 | 자료 | 국가표준식품성분 DB 10.4 (농촌진흥청) | https://koreanfood.rda.go.kr | 공공누리 제1유형(출처표시) | 가능 | 2026-12-23 | data/lettuce.json |
 
 ## AI로 만든 이미지·영상·음성
 
