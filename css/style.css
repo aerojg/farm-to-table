@@ -27,3 +27,8 @@ caption{text-align:left;font-weight:700;padding:6px 0}
 th,td{border:1px solid #9aa590;padding:6px;text-align:left}
 button.row{display:flex;align-items:center;justify-content:space-between;gap:10px;width:100%;text-align:left}
 .mark{flex:none}
+.stephead{display:flex;align-items:center;justify-content:space-between;gap:10px;margin:18px 0 8px}
+.stephead h2{margin:0;flex:1}
+button.wide{width:100%}
+button:disabled{opacity:.45;border-style:dashed}
+[hidden]{display:none !important}

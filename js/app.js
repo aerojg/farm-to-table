@@ -29,6 +29,8 @@
     return out;
   }
 
+  var view, shown = null, readingAt = 0;
+
   function el(tag, text, cls) {
     var e = document.createElement(tag);
     if (text) e.textContent = text;
@@ -236,8 +238,16 @@
     });
     app.appendChild(pick);
     app.appendChild(figure(c.photo));
+    var groups = photoGroups(c, method);
+    if (groups.length) app.appendChild(button("사진 모아보기", function () { go("#" + c.id + "/photos"); }, "wide"));
     c.sections.forEach(function (s) {
-      app.appendChild(el("h2", s.title));
+      var g = groups.filter(function (x) { return x.title === s.title; })[0];
+      var head = el("div", "", "stephead");
+      head.appendChild(el("h2", s.title));
+      if (g) head.appendChild(button("사진 " + g.list.length + "장", function () {
+        go("#" + c.id + "/photo/" + encodeURIComponent(g.step) + "/0");
+      }, "small"));
+      app.appendChild(head);
       s.blocks.forEach(function (x) { block(app, c, x, method); });
     });
     app.appendChild(el("h2", "출처와 확인 날짜"));
@@ -246,12 +256,103 @@
     app.appendChild(backButton());
   }
 
+  // 단계별 그림·사진 목록. 사진이 없는 단계는 담지 않는다.
+  function photoGroups(c, method) {
+    var groups = [];
+    c.sections.forEach(function (s) {
+      var list = [];
+      (function walk(blocks) {
+        blocks.forEach(function (b) {
+          if (b.only && b.only !== method) return;
+          if (b.type === "img") list.push(b);
+          else if (b.type === "fold") walk(b.blocks);
+        });
+      })(s.blocks);
+      if (list.length) groups.push({ title: s.title, step: s.title.charAt(0), list: list });
+    });
+    return groups;
+  }
+
+  // 화면을 옮긴다. 폰의 뒤로 가기로도 돌아올 수 있게 방문 기록을 남긴다.
+  function go(hash) {
+    if (location.hash.indexOf("/") < 0) readingAt = window.scrollY;
+    history.pushState({ ftt: true }, "", hash);
+    render();
+  }
+
+  function close(cropId) {
+    if (history.state && history.state.ftt) history.back();
+    else { history.replaceState(null, "", "#" + cropId); render(); }
+  }
+
+  function button(text, onclick, cls) {
+    var b = el("button", text, cls);
+    b.type = "button"; b.onclick = onclick;
+    return b;
+  }
+
+  // 크게 보기: #작물/photo/단계번호/순번
+  function photoScreen(c, method, step, n) {
+    var g = photoGroups(c, method).filter(function (x) { return x.step === step; })[0];
+    if (!g || !g.list[n]) return false;
+    var x = g.list[n];
+    function move(k) {
+      history.replaceState(history.state, "", "#" + c.id + "/photo/" + encodeURIComponent(step) + "/" + k);
+      render();
+    }
+    view.appendChild(button("닫기", function () { close(c.id); }));
+    view.appendChild(el("h2", g.title.split(":")[0] + " · " + (n + 1) + "/" + g.list.length));
+    var f = figure(x);
+    f.insertBefore(el("p", x.alt), f.lastChild);
+    view.appendChild(f);
+    if (g.list.length > 1) {
+      var row = el("div", "", "grid");
+      var prev = button("이전", function () { move(n - 1); });
+      var next = button("다음", function () { move(n + 1); });
+      prev.disabled = n === 0; next.disabled = n === g.list.length - 1;
+      row.appendChild(prev); row.appendChild(next);
+      view.appendChild(row);
+    }
+    return true;
+  }
+
+  function galleryScreen(c, method) {
+    view.appendChild(button("← 작물로", function () { close(c.id); }));
+    view.appendChild(el("h1", c.name + " 사진 모아보기"));
+    photoGroups(c, method).forEach(function (g) {
+      view.appendChild(el("h2", g.title));
+      g.list.forEach(function (x, n) {
+        var f = figure(x);
+        f.appendChild(button("크게 보기", function () {
+          go("#" + c.id + "/photo/" + encodeURIComponent(g.step) + "/" + n);
+        }));
+        view.appendChild(f);
+      });
+    });
+  }
+
   function render() {
-    app.textContent = "";
-    var id = location.hash.slice(1);
-    var c = crops.filter(function (x) { return x.id === id; })[0];
-    if (c) cropScreen(c); else home();
-    window.scrollTo(0, 0);
+    var part = location.hash.slice(1).split("/");
+    var c = crops.filter(function (x) { return x.id === part[0]; })[0];
+    var over = !!c && (part[1] === "photos" || part[1] === "photo");
+    var key = c ? c.id : "";
+
+    // 작물 화면은 한 번 만든 것을 그대로 두어, 펼친 칸과 읽던 자리가 남게 한다
+    if (!c || shown !== key) {
+      app.textContent = "";
+      if (c) cropScreen(c); else home();
+      shown = key; readingAt = 0;
+      if (!over) window.scrollTo(0, 0);
+    }
+    view.textContent = "";
+    app.hidden = over; view.hidden = !over;
+    if (over) {
+      var method = savedMethod(c);
+      if (part[1] === "photo") {
+        if (!photoScreen(c, method, decodeURIComponent(part[2] || ""), Number(part[3]) || 0)) galleryScreen(c, method);
+      } else galleryScreen(c, method);
+      window.scrollTo(0, 0);
+    } else if (c) window.scrollTo(0, readingAt);
   }
 
   function json(path) {
@@ -267,9 +368,12 @@
     });
   }
 
-  window.FTT = { classify: classify, load: load };
+  window.FTT = { classify: classify, load: load, photoGroups: photoGroups };
   app = document.getElementById("app");
   if (app) {
+    view = el("main"); view.id = "view"; view.hidden = true;
+    app.parentNode.insertBefore(view, app.nextSibling);
+    history.scrollRestoration = "manual";
     load("").then(function (list) {
       crops = list;
       window.addEventListener("hashchange", render);
