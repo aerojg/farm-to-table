@@ -59,6 +59,7 @@ data = {
     "timing": [
         {"region": "중부", "method": "씨", "task": "plant", "start": "04-01", "end": "04-20"},
         {"region": "중부", "method": "모종", "task": "plant", "start": "04-11", "end": "04-20"}],
+    "harvestDays": {"모종": {"from": 25, "to": 30}},
     "methods": [{"key": "모종", "label": "모종으로 시작"}, {"key": "씨", "label": "씨앗으로 시작"}],
     "photo": img("assets/photos/lettuce-red.jpg", "수확한 상추", "사진: 한국농수산식품유통공사(2018), 공공누리 제1유형"),
     "sections": [

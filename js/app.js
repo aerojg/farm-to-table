@@ -46,6 +46,124 @@
 
   var app, crops;
 
+  // ── 심었어요: 작물마다 한 건을 이 기기에만 저장한다 ──
+  var PLACES = ["밭", "화분", "비닐"];
+
+  function iso(d) {
+    function two(n) { return (n < 10 ? "0" : "") + n; }
+    return d.getFullYear() + "-" + two(d.getMonth() + 1) + "-" + two(d.getDate());
+  }
+
+  function parseDay(s) {
+    var m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(s || "");
+    var d = m ? new Date(+m[1], m[2] - 1, +m[3]) : null;
+    return d && iso(d) === s ? d : null;
+  }
+
+  function loadPlant(id) {
+    try {
+      var p = JSON.parse(localStorage.getItem("ftt.plant." + id));
+      return p && parseDay(p.date) ? p : null;
+    } catch (e) { return null; }
+  }
+
+  function savePlant(id, p) {
+    try {
+      if (p) localStorage.setItem("ftt.plant." + id, JSON.stringify(p));
+      else localStorage.removeItem("ftt.plant." + id);
+      return true;
+    } catch (e) { return false; }
+  }
+
+  // 심은 날이 1일째. 수확 안내는 확인한 수치가 있는 방법에만 낸다.
+  function plantStatus(c, p, today) {
+    var past = Math.round((today - parseDay(p.date)) / DAY);
+    var h = (c.harvestDays || {})[p.method];
+    var tip = "";
+    if (h && past >= 0) {
+      tip = past < h.from
+        ? "수확은 심고 " + h.from + "~" + h.to + "일쯤부터 (" + label(new Date(parseDay(p.date).getTime() + h.from * DAY)) + "쯤)"
+        : "겉잎부터 수확할 때가 되었습니다";
+    }
+    return { days: past < 0 ? "아직 심기 전 날짜입니다" : "심은 지 " + (past + 1) + "일째", tip: tip };
+  }
+
+  function plantBox(c, method) {
+    var box = el("div", "", "plant");
+    var asking = false, message = "";
+    function store(p, done) {
+      message = savePlant(c.id, p) ? done : "저장하지 못했습니다. 브라우저의 저장 공간 설정을 확인해 주세요.";
+      asking = false;
+      paint();
+    }
+    function paint() {
+      box.textContent = "";
+      var today = todayFromAddress().date;
+      var p = loadPlant(c.id);
+      if (!p) {
+        box.appendChild(button("심었어요", function () {
+          store({ v: 1, date: iso(today), method: method, place: "" }, "저장했습니다");
+        }, "wide"));
+      } else {
+        var s = plantStatus(c, p, today);
+        var card = el("div", "", "card");
+        card.appendChild(el("h3", s.days));
+        card.appendChild(el("p", "심은 날: " + parseDay(p.date).getFullYear() + "년 " + label(parseDay(p.date)) + " · " + (p.method === "씨" ? "씨앗" : p.method)));
+        if (s.tip) card.appendChild(el("p", s.tip));
+        var lab = el("label", "심은 날 고치기", "field");
+        var input = el("input");
+        input.type = "date"; input.value = p.date; input.max = iso(today);
+        input.onchange = function () {
+          var d = parseDay(input.value);
+          if (d && d <= today) { p.date = input.value; store(p, "날짜를 고쳤습니다"); }
+          else { message = "오늘이나 지난 날짜를 골라 주세요"; paint(); }
+        };
+        lab.appendChild(input); card.appendChild(lab);
+        card.appendChild(el("p", "심은 곳 (고르지 않아도 됩니다)"));
+        var row = el("div", "", "grid three");
+        PLACES.forEach(function (name) {
+          var on = p.place === name;
+          var b = button((on ? "✓ " : "") + name, function () {
+            p.place = on ? "" : name; store(p, "저장했습니다");
+          }, on ? "on" : "");
+          b.setAttribute("aria-pressed", String(on));
+          row.appendChild(b);
+        });
+        card.appendChild(row);
+        if (!asking) {
+          card.appendChild(button("기록 지우기", function () { asking = true; message = ""; paint(); }, "wide gap"));
+        } else {
+          card.appendChild(el("p", "심은 기록을 지울까요?", "notice"));
+          var two = el("div", "", "grid");
+          two.appendChild(button("지웁니다", function () { store(null, "지웠습니다"); }));
+          two.appendChild(button("그만두기", function () { asking = false; paint(); }));
+          card.appendChild(two);
+        }
+        box.appendChild(card);
+      }
+      if (message) {
+        var note = el("p", message, "notice");
+        note.setAttribute("role", "status");
+        box.appendChild(note);
+      }
+    }
+    paint();
+    return box;
+  }
+
+  function myCrops(today) {
+    var mine = crops.map(function (c) { return { c: c, p: loadPlant(c.id) }; })
+      .filter(function (x) { return x.p; });
+    if (!mine.length) return;
+    app.appendChild(el("h2", "내가 심은 작물"));
+    mine.forEach(function (x) {
+      var s = plantStatus(x.c, x.p, today);
+      var b = button(x.c.name + " · " + s.days, function () { location.hash = x.c.id; }, "wide mine");
+      if (s.tip) b.appendChild(el("small", s.tip));
+      app.appendChild(b);
+    });
+  }
+
   function cropButton(item) {
     var b = el("button", item.crop.name);
     b.type = "button";
@@ -74,6 +192,7 @@
       if (r.next) box.appendChild(el("p", "다음 할 일: " + label(r.next.date) + "부터 " + r.next.name + " 밭 준비", "note"));
       app.appendChild(box);
     }
+    myCrops(t.date);
     group("지금 심어요", r.plant);
     group("지금 밭을 준비해요", r.prep);
     group("그 밖의 작물", r.other);
@@ -237,6 +356,7 @@
       pick.appendChild(b);
     });
     app.appendChild(pick);
+    app.appendChild(plantBox(c, method));
     app.appendChild(figure(c.photo));
     var groups = photoGroups(c, method);
     if (groups.length) app.appendChild(button("사진 모아보기", function () { go("#" + c.id + "/photos"); }, "wide"));
@@ -368,7 +488,7 @@
     });
   }
 
-  window.FTT = { classify: classify, load: load, photoGroups: photoGroups };
+  window.FTT = { classify: classify, load: load, photoGroups: photoGroups, plantStatus: plantStatus };
   app = document.getElementById("app");
   if (app) {
     view = el("main"); view.id = "view"; view.hidden = true;

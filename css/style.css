@@ -32,3 +32,10 @@ button.row{display:flex;align-items:center;justify-content:space-between;gap:10p
 button.wide{width:100%}
 button:disabled{opacity:.45;border-style:dashed}
 [hidden]{display:none !important}
+.plant{margin:12px 0}
+.grid.three{grid-template-columns:1fr 1fr 1fr}
+.field{display:block;margin:12px 0;font-weight:700}
+.field input{display:block;box-sizing:border-box;width:100%;min-height:56px;margin-top:6px;font:inherit;padding:8px;border:3px solid #2f6b2f;border-radius:14px;background:#fff;color:inherit}
+button.gap{margin-top:14px}
+button.mine{margin-bottom:10px}
+button.mine small{display:block}
