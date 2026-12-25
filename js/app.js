@@ -1583,7 +1583,7 @@
     });
     app.appendChild(pick);
     app.appendChild(plantBox(c, method));
-    app.appendChild(figure(c.photo));
+    app.appendChild(c.photo ? figure(c.photo) : el("p", "수확 사진은 준비 중입니다.", "note"));
     var groups = photoGroups(c, method);
     if (groups.length) app.appendChild(button("사진 모아보기", function () { go("#" + c.id + "/photos"); }, "wide"));
     function notesButton() { return button("📒 내 기록 모아 보기", function () { go("#" + c.id + "/notes"); }, "wide gap"); }

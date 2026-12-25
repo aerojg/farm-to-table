@@ -1,6 +1,6 @@
 // Copyright (c) 2026 aerojg. All rights reserved. See LICENSE.
 // 인터넷이 되면 늘 새 것을 받고, 끊겼을 때만 저장해 둔 것을 보여 준다.
-var CACHE = "ftt-v6";
+var CACHE = "ftt-v7";
 var CORE = [
   "./",
   "index.html",
@@ -13,6 +13,8 @@ var CORE = [
   "data/chicory.json",
   "data/kale.json",
   "data/chard.json",
+  "data/potato.json",
+  "data/pea.json",
   "assets/icons/icon-192.png",
   "assets/drawings/bed-leaf.svg",
   "assets/drawings/harvest-lettuce.svg",
@@ -22,7 +24,10 @@ var CORE = [
   "assets/photos/crown-daisy.jpg",
   "assets/photos/chicory.jpg",
   "assets/photos/kale.jpg",
-  "assets/photos/chard.jpg"
+  "assets/photos/chard.jpg",
+  "assets/drawings/planting-potato.svg",
+  "assets/photos/potato.jpg",
+  "assets/photos/potato-ladybird.jpg"
 ];
 
 self.addEventListener("install", function (e) {
