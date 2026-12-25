@@ -1405,6 +1405,10 @@
     app.appendChild(el("h1", "텃밭에서 밥상까지"));
     app.appendChild(el("p", REGION.name + " 기준입니다", "region"));
     app.appendChild(el("p", (t.test ? "시험 날짜: " : "오늘: ") + t.date.getFullYear() + "년 " + label(t.date), "note"));
+    if (window.FTTWeather) {
+      app.appendChild(el("h2", "날씨"));
+      app.appendChild(window.FTTWeather.home(function () { location.hash = "weather"; }));
+    }
     app.appendChild(el("h2", "지금 해야 할 농사 준비"));
     if (!r.plant.length && !r.prep.length) {
       var box = el("div", "", "notice");
@@ -1688,16 +1692,25 @@
     });
   }
 
+  function weatherScreen() {
+    app.appendChild(button("← 처음으로", function () { location.hash = ""; }));
+    app.appendChild(el("h1", "1주일 날씨"));
+    app.appendChild(el("p", REGION.name + " 기준입니다", "region"));
+    app.appendChild(window.FTTWeather.week());
+    app.appendChild(button("← 처음으로", function () { location.hash = ""; }, "gap"));
+  }
+
   function render() {
     var part = location.hash.slice(1).split("/");
     var c = crops.filter(function (x) { return x.id === part[0]; })[0];
     var over = !!c && ["photos", "photo", "notes", "write", "photoadd"].indexOf(part[1]) >= 0;
-    var key = c ? c.id : "";
+    var week = !c && part[0] === "weather" && !!window.FTTWeather;
+    var key = c ? c.id : week ? "weather" : "";
 
     // 작물 화면은 한 번 만든 것을 그대로 두어, 펼친 칸과 읽던 자리가 남게 한다
     if (!c || shown !== key) {
       app.textContent = "";
-      if (c) cropScreen(c); else home();
+      if (c) cropScreen(c); else if (week) weatherScreen(); else home();
       shown = key; readingAt = 0;
       if (!over) window.scrollTo(0, 0);
     } else if (c && !over && !view.hidden) {

@@ -24,6 +24,7 @@
 | 11 | 글·사진 | 조리식품의 레시피 DB (식품의약품안전처, 사진은 주소로 불러옴) | https://www.data.go.kr/data/15060073/openapi.do | 이용허락범위 제한 없음 | 가능 | 2026-12-24 | data/lettuce.json, data/crown-daisy.json, data/chicory.json, data/kale.json, data/chard.json, data/potato.json, data/pea.json, data/carrot.json, data/green-onion.json, data/chive.json |
 | 12 | 자료 | 농약 등록정보 (농촌진흥청 농약안전정보시스템) | https://psis.rda.go.kr/psis/cont/contentMain.ps?menuId=PS00381 | OpenAPI: 출처표시 + 변경금지 / 누리집 저작권 안내(menuId=PS00421): 수익이나 그에 준하는 혜택은 사전 협의·허락 필요 | 사전 협의 필요. 무료 시험 배포는 OpenAPI 조건으로 진행(홍보·수익화를 정하기 전에 다시 확인) | 2026-12-25 | data/lettuce.json, data/crown-daisy.json, data/chicory.json, data/kale.json, data/chard.json, data/potato.json, data/pea.json, data/carrot.json, data/green-onion.json, data/chive.json |
 | 13 | 자료 | 국가표준식품성분 DB 10.4 (농촌진흥청) | https://koreanfood.rda.go.kr | 공공누리 제1유형(출처표시) | 가능 | 2026-12-23 | data/lettuce.json, data/crown-daisy.json, data/chicory.json, data/kale.json, data/chard.json, data/potato.json, data/pea.json, data/carrot.json, data/green-onion.json, data/chive.json |
+| 14 | 자료 | 단기예보·중기예보 (기상청, 인터넷에서 받아 보임) | https://www.data.go.kr (기상청 단기예보·중기예보 조회서비스) | 공공누리 제1유형(출처표시) | 가능 | 2026-12-23 | weather 가지의 weather.json |
 
 ## AI로 만든 이미지·영상·음성
 
