@@ -1,15 +1,13 @@
 # Copyright (c) 2026 aerojg. All rights reserved. See LICENSE.
-"""전국 시·군의 1주일 예보를 받는다. 인증키는 환경 변수 KMA_SERVICE_KEY에서만 읽는다.
-사용법: python fetch_weather.py <지난 자료 폴더> <새로 쓸 폴더>
-결과: w/<시·군 번호>.json (시·군마다 하나), weather.json (충주, 먼저 배포한 앱용)"""
+"""충주시 1주일 예보를 받아 weather.json을 만든다. 인증키는 환경 변수 KMA_SERVICE_KEY에서만 읽는다.
+사용법: python fetch_weather.py <지난 weather.json 또는 없는 경로> <새로 쓸 weather.json>"""
 import json, os, re, sys, urllib.parse
-from concurrent.futures import ThreadPoolExecutor
 from datetime import datetime, timedelta
 
 from test_kma import KST, call, mid_time, short_base, to_grid
 
-DEFAULT = "4313000000"  # 충주시
-WORKERS = 5  # 동시에 받는 수
+# 고유번호, 이름, 위도, 경도, 중기육상 구역, 중기기온 지점
+REGION = ("chungju", "충주시", 36.991, 127.926, "11C10000", "11C10101")
 SKY = {"1": "맑음", "3": "구름많음", "4": "흐림"}
 PTY = {"1": "비", "2": "비 또는 눈", "3": "눈", "4": "소나기"}
 
@@ -99,82 +97,48 @@ def merge(now, short, mid, old):
     return days
 
 
-def read_json(path):
-    try:
-        with open(path, encoding="utf-8") as f:
-            return json.load(f)
-    except (OSError, ValueError):
-        return {}
-
-
-def write_json(path, data):
-    with open(path, "w", encoding="utf-8") as f:
-        json.dump(data, f, ensure_ascii=False, separators=(",", ":"))
-
-
-def fetch_all(path, wanted, key):
-    """{이름표: 요청 값}을 동시에 받아 {이름표: (성공, 내용)}으로 돌려준다."""
-    with ThreadPoolExecutor(WORKERS) as pool:
-        jobs = {tag: pool.submit(call, path, params, key) for tag, params in wanted.items()}
-        return {tag: job.result()[:2] for tag, job in jobs.items()}
-
-
-def main(old_dir, new_dir):
+def main(old_path, new_path):
     key = os.environ.get("KMA_SERVICE_KEY", "").strip()
     if not key:
         print("KMA_SERVICE_KEY가 비어 있습니다.")
         return 1
     if "%" in key:
         key = urllib.parse.unquote(key)
-    regions = read_json(os.path.join(os.path.dirname(os.path.abspath(__file__)), "regions.json"))["regions"]
+    try:
+        with open(old_path, encoding="utf-8") as f:
+            old = json.load(f)
+    except (OSError, ValueError):
+        old = {}
     now = datetime.now(KST)
+    rid, name, lat, lon, land_id, temp_id = REGION
+    nx, ny = to_grid(lat, lon)
     date, btime = short_base(now)
     tmfc = mid_time(now)
-    start = datetime.now(KST)
 
-    short = fetch_all("VilageFcstInfoService_2.0/getVilageFcst",
-                      {(r["nx"], r["ny"]): {"base_date": date, "base_time": btime, "nx": r["nx"], "ny": r["ny"],
-                                            "numOfRows": 1500} for r in regions}, key)
-    ta = fetch_all("MidFcstInfoService/getMidTa",
-                   {r["temp"]: {"regId": r["temp"], "tmFc": tmfc, "numOfRows": 10} for r in regions}, key)
-    land = fetch_all("MidFcstInfoService/getMidLandFcst",
-                     {r["land"]: {"regId": r["land"], "tmFc": tmfc, "numOfRows": 10} for r in regions}, key)
-
-    os.makedirs(os.path.join(new_dir, "w"), exist_ok=True)
-    short_fail, mid_fail = [], []
-    for r in regions:
-        code = r["code"]
-        old = read_json(os.path.join(old_dir, "w", code + ".json"))
-        ok, data = short[(r["nx"], r["ny"])]
-        if not ok:
-            # 단기예보를 못 받은 곳은 지난 파일을 그대로 둔다(36시간이 지나면 앱이 숨긴다).
-            short_fail.append(f"{r['name']}: {data}")
-            if old:
-                write_json(os.path.join(new_dir, "w", code + ".json"), old)
-            continue
-        (ok1, t), (ok2, l) = ta[r["temp"]], land[r["land"]]
-        mid = mid_days(tmfc, t[0], l[0]) if ok1 and ok2 else {}
-        if not (ok1 and ok2):
-            mid_fail.append(f"{r['name']}: {t if not ok1 else l}")
-        write_json(os.path.join(new_dir, "w", code + ".json"), {
-            "region": code, "name": r["name"], "updated": now.strftime("%Y-%m-%d %H:%M"),
-            "shortBase": f"{date[:4]}-{date[4:6]}-{date[6:]} {btime[:2]}:{btime[2:]}",
-            "midBase": f"{tmfc[:4]}-{tmfc[4:6]}-{tmfc[6:8]} 18:00" if mid else old.get("midBase", ""),
-            "days": merge(now, short_days(data), mid, old)})
-
-    base = read_json(os.path.join(new_dir, "w", DEFAULT + ".json"))
-    if base:
-        write_json(os.path.join(new_dir, "weather.json"), base)
-
-    total = len(regions)
-    print(f"시·군 {total}곳 / 단기 실패 {len(short_fail)}곳 / 중기 실패 {len(mid_fail)}곳 / "
-          f"{(datetime.now(KST) - start).total_seconds():.0f}초")
-    for line in (short_fail + mid_fail)[:10]:
-        print("  실패:", line)
-    # 다섯 곳 중 한 곳 넘게 못 받으면 올리지 않고 지난 자료를 그대로 둔다.
-    if len(short_fail) > total // 5 or not base:
-        print("[실패] 올리지 않습니다. 지난 자료를 그대로 둡니다.")
+    ok, data, _, _ = call("VilageFcstInfoService_2.0/getVilageFcst",
+                          {"base_date": date, "base_time": btime, "nx": nx, "ny": ny, "numOfRows": 1500}, key)
+    if not ok:
+        print(f"[실패] 단기예보: {data}. 지난 자료를 그대로 둡니다.")
         return 1
+    short = short_days(data)
+    ok1, ta, _, _ = call("MidFcstInfoService/getMidTa", {"regId": temp_id, "tmFc": tmfc, "numOfRows": 10}, key)
+    ok2, land, _, _ = call("MidFcstInfoService/getMidLandFcst",
+                           {"regId": land_id, "tmFc": tmfc, "numOfRows": 10}, key)
+    if ok1 and ok2:
+        mid = mid_days(tmfc, ta[0], land[0])
+    else:
+        print(f"[실패] 중기예보: {ta if not ok1 else land}. 뒷날짜는 지난 값을 씁니다.")
+        mid = {}
+    days = merge(now, short, mid, old)
+    result = {"region": rid, "name": name, "updated": now.strftime("%Y-%m-%d %H:%M"),
+              "shortBase": f"{date[:4]}-{date[4:6]}-{date[6:]} {btime[:2]}:{btime[2:]}",
+              "midBase": f"{tmfc[:4]}-{tmfc[4:6]}-{tmfc[6:8]} 18:00" if mid else old.get("midBase", ""),
+              "days": days}
+    with open(new_path, "w", encoding="utf-8") as f:
+        json.dump(result, f, ensure_ascii=False, indent=1)
+    for d in days:
+        print(d["date"], d.get("min"), "~", d.get("max"), "도", d.get("sky", ""), "비", d.get("pop"), "%")
+    print(f"{len(days)}일치를 저장했습니다.")
     return 0
 
 
