@@ -1359,6 +1359,15 @@
     return box;
   }
 
+  // 앱처럼 설치해 쓰는 방법
+  function installHelp() {
+    return fold("휴대폰에 앱처럼 설치하기", function (body) {
+      body.appendChild(el("p", "갤럭시: 크롬에서 오른쪽 위 ⋮ 를 누르고 [홈 화면에 추가] 또는 [앱 설치]를 누릅니다."));
+      body.appendChild(el("p", "아이폰: 사파리에서 [공유] 단추를 누르고 [홈 화면에 추가]를 누릅니다."));
+      body.appendChild(el("p", "카카오톡 안에서 열었다면 먼저 크롬이나 사파리로 열어 주세요. 기록은 연 앱마다 따로 저장됩니다.", "notice"));
+    });
+  }
+
   function cropButton(item) {
     var b = el("button", item.crop.name);
     b.type = "button";
@@ -1394,6 +1403,9 @@
     group("그 밖의 작물", r.other);
     app.appendChild(el("h2", "내 기록 지키기"));
     app.appendChild(backupCard(t.date));
+    app.appendChild(installHelp());
+    app.appendChild(el("p", "그림과 앱 아이콘은 AI(Claude)로 만들었습니다.", "note"));
+    app.appendChild(el("p", "Copyright (c) 2026 aerojg. All rights reserved.", "note"));
   }
 
   function link(name, url) {
@@ -1702,6 +1714,8 @@
   window.FTT = { classify: classify, load: load, photoGroups: photoGroups, plantStatus: plantStatus, addNote: addNote, emptyNotes: emptyNotes, photoName: photoName, guessStep: guessStep, stepMarks: stepMarks, pastSeasons: pastSeasons, setOutcome: setOutcome, emptySeasons: emptySeasons, startSeason: startSeason, currentSeason: currentSeason, loadSeasons: loadSeasons, loadPlant: loadPlant, ensureSeason: ensureSeason, shrink: shrink, photoDb: photoDb, backupData: backupData, makeBackup: makeBackup, backupDue: backupDue, crc32: crc32, readBackup: readBackup, mergeBackup: mergeBackup, applyMerge: applyMerge };
   app = document.getElementById("app");
   if (app) {
+    // 설치와 인터넷이 끊겼을 때를 위한 것. 시험 화면에는 #app 이 없어 켜지 않는다.
+    if ("serviceWorker" in navigator) navigator.serviceWorker.register("sw.js").catch(function () {});
     view = el("main"); view.id = "view"; view.hidden = true;
     app.parentNode.insertBefore(view, app.nextSibling);
     history.scrollRestoration = "manual";
