@@ -83,9 +83,16 @@
     });
   }
 
+  function onlyHere(box) {
+    var p = el("p");
+    p.appendChild(el("strong", "지금은 충주시 날씨만 보여 드립니다. 다른 지역은 준비 중입니다."));
+    box.appendChild(p);
+  }
+
   function fillHome(box, data, now, openWeek) {
     var r = read(data, now);
     box.textContent = "";
+    onlyHere(box);
     if (r.stale) { missing(box, data); return; }
     var first = r.days[0], card = el("div", "", "card");
     card.appendChild(el("strong", (first.date === iso(now) ? "오늘 " : "") + label(first.date)));
@@ -101,6 +108,7 @@
   function fillWeek(box, data, now) {
     var r = read(data, now);
     box.textContent = "";
+    onlyHere(box);
     if (r.stale) { missing(box, data); return; }
     r.days.forEach(function (d) {
       var card = el("div", "", "card");
