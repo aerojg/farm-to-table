@@ -144,9 +144,45 @@
     return !notes || notes.list.some(mine);
   }
 
+  var RESULTS = ["잘됨", "보통", "아쉬움"];
+
+  function pastSeasons(store) {
+    return (store ? store.list : []).map(function (x, i) { return { x: x, i: i }; })
+      .filter(function (a) { return a.x.finished; })
+      .sort(function (a, b) { return a.x.finished !== b.x.finished ? (a.x.finished < b.x.finished ? 1 : -1) : b.i - a.i; })
+      .map(function (a) { return a.x; });
+  }
+
+  // 마칠 때 남기는 것. 모두 안 적어도 된다.
+  function setOutcome(season, o) {
+    season.result = o.result; season.next = o.next; season.harvest = o.harvest;
+    season.updatedAt = Date.now();
+  }
+
+  function outcomeForm(parent, season) {
+    var picked = season.result ? [season.result] : [];
+    parent.appendChild(el("p", "결과 (안 골라도 됩니다)"));
+    var row = chips(RESULTS, picked, true);
+    row.className = "grid three";
+    parent.appendChild(row);
+    function line(name, label, max) {
+      var lab = el("label", label, "field");
+      var input = el("input");
+      input.type = "text"; input.maxLength = max; input.value = season[name] || "";
+      lab.appendChild(input); parent.appendChild(lab);
+      return input;
+    }
+    var next = line("next", "다음에는 (안 적어도 됩니다)", 100);
+    var harvest = line("harvest", "얼마나 거뒀나 (안 적어도 됩니다)", 50);
+    return function () { return { result: picked[0] || "", next: next.value.trim(), harvest: harvest.value.trim() }; };
+  }
+
+  function fullDay(s) { var d = parseDay(s); return d ? d.getFullYear() + "년 " + label(d) : s; }
+
   function plantBox(c, method) {
     var box = el("div", "", "plant");
     var asking = "", message = "", photoCount = {};
+    var editing = "", pastOpen = false, olderOpen = false;
     function say(ok, done) {
       message = ok ? done : "저장하지 못했습니다. 브라우저의 저장 공간 설정을 확인해 주세요.";
       asking = "";
@@ -170,7 +206,7 @@
       parent.appendChild(two);
       return true;
     }
-    function ask(kind) { return function () { asking = kind; message = ""; paint(); }; }
+    function ask(kind) { return function () { asking = kind; editing = ""; message = ""; paint(); }; }
     function field(card, season, name, label, type) {
       var lab = el("label", label, "field");
       var input = el("input");
@@ -185,16 +221,62 @@
       };
       lab.appendChild(input); card.appendChild(lab);
     }
+    function pastCard(season) {
+      var card = el("div", "", "card");
+      card.appendChild(el("h3", "지난 재배 (" + season.started.slice(0, 4) + "년)"));
+      if (editing === season.id) {
+        var read = outcomeForm(card, season);
+        var two = el("div", "", "grid");
+        two.appendChild(button("저장", function () {
+          var o = read(), store = loadSeasons(c);
+          var target = store && store.list.filter(function (x) { return x.id === season.id; })[0];
+          if (!target) { say(false); return; }
+          setOutcome(target, o);
+          editing = "";
+          say(saveSeasons(c.id, store), "고쳤습니다");
+        }));
+        two.appendChild(button("그만두기", function () { editing = ""; paint(); }));
+        card.appendChild(two);
+        return card;
+      }
+      if (season.next) card.appendChild(el("p", "다음에는: " + season.next, "notice next"));
+      card.appendChild(el("p", "기간: " + fullDay(season.started) + " ~ " + fullDay(season.finished)));
+      var about = [season.variety, season.count ? season.count + "포기" : "",
+        season.plant ? (season.plant.method === "씨" ? "씨앗" : season.plant.method) : ""].filter(Boolean);
+      if (about.length) card.appendChild(el("p", about.join(" · ")));
+      if (season.result) card.appendChild(el("p", "결과: " + season.result));
+      if (season.harvest) card.appendChild(el("p", "거둔 양: " + season.harvest));
+      card.appendChild(button("고치기", function () { editing = season.id; asking = ""; message = ""; paint(); }, "wide gap"));
+      return card;
+    }
+    function toggle(text, open, flip) {
+      var b = button(text + (open ? " 접기 ▲" : " 펴기 ▼"), function () { flip(); editing = ""; message = ""; paint(); }, "wide gap");
+      b.setAttribute("aria-expanded", String(open));
+      return b;
+    }
+    // 심기 전에는 바로 보이고, 심은 뒤에는 접어 둔다
+    function past(list, folded) {
+      if (!list.length) return;
+      if (folded) {
+        box.appendChild(toggle("지난 재배", pastOpen, function () { pastOpen = !pastOpen; }));
+        if (!pastOpen) return;
+      }
+      box.appendChild(pastCard(list[0]));
+      if (list.length < 2) return;
+      box.appendChild(toggle("그 전 재배 " + (list.length - 1) + "건", olderOpen, function () { olderOpen = !olderOpen; }));
+      if (olderOpen) list.slice(1).forEach(function (x) { box.appendChild(pastCard(x)); });
+    }
     function paint() {
       box.textContent = "";
       var today = todayFromAddress().date;
-      var season = currentSeason(loadSeasons(c));
+      var store = loadSeasons(c), season = currentSeason(store), before = pastSeasons(store);
       var p = season && season.plant && parseDay(season.plant.date) ? season.plant : null;
       var planted = button("심었어요", function () {
         update(function (store, cur) {
           (cur || startSeason(store, c.name, today)).plant = { v: 1, date: iso(today), method: method, place: "" };
         }, "저장했습니다");
       }, "wide gap");
+      if (!p) past(before, false);
       if (!season) {
         box.appendChild(button("재배 시작", function () {
           update(function (store, cur) { if (!cur) startSeason(store, c.name, today); }, "재배를 시작했습니다. 이제 밭 준비부터 기록할 수 있습니다.");
@@ -245,15 +327,31 @@
         }
         // 아무것도 남기지 않은 회차는 취소하고, 남긴 것이 있으면 마친다
         var empty = !p && !hasRecords(c, season.id) && !photoCount[season.id];
-        var question = empty ? "재배 시작을 취소할까요?" : "이 재배를 마칠까요? 기록은 남고, 다음 재배는 새로 시작합니다.";
-        if (!confirmBox(card, "end", question, empty ? "취소합니다" : "마칩니다", function () {
-          update(function (store, cur) {
-            if (empty) store.list = store.list.filter(function (x) { return x !== cur; });
-            else cur.finished = iso(today);
-            store.current = "";
-          }, empty ? "취소했습니다" : "재배를 마쳤습니다");
-        })) card.appendChild(button(empty ? "재배 시작 취소" : "재배 마치기", ask("end"), "wide gap"));
+        if (empty) {
+          if (!confirmBox(card, "end", "재배 시작을 취소할까요?", "취소합니다", function () {
+            update(function (store, cur) {
+              store.list = store.list.filter(function (x) { return x !== cur; });
+              store.current = "";
+            }, "취소했습니다");
+          })) card.appendChild(button("재배 시작 취소", ask("end"), "wide gap"));
+        } else if (asking === "end") {
+          card.appendChild(el("p", "이 재배를 마칠까요? 기록은 남고, 다음 재배는 새로 시작합니다.", "notice"));
+          var read = outcomeForm(card, season);
+          var two = el("div", "", "grid");
+          two.appendChild(button("마칩니다", function () {
+            var o = read();
+            pastOpen = false; olderOpen = false;
+            update(function (store, cur) {
+              setOutcome(cur, o);
+              cur.finished = iso(today);
+              store.current = "";
+            }, "재배를 마쳤습니다");
+          }));
+          two.appendChild(button("그만두기", function () { asking = ""; paint(); }));
+          card.appendChild(two);
+        } else card.appendChild(button("재배 마치기", ask("end"), "wide gap"));
         box.appendChild(card);
+        if (p) past(before, true);
       }
       if (message) {
         var note = el("p", message, "notice");
@@ -263,7 +361,7 @@
     }
     // 기록 화면에서 돌아오면 그사이 생긴 회차와 기록을 다시 읽는다
     box.refresh = function () {
-      asking = ""; message = "";
+      asking = ""; editing = ""; message = "";
       paint();
       photoList(c.id).then(function (found) {
         photoCount = {};
@@ -483,10 +581,6 @@
         if (n.text) card.appendChild(el("p", n.text, "raw"));
         card.appendChild(el("p", n.id, "note id"));
         if (n.blob) {
-          card.appendChild(button(okLabel(n.ok), function () {
-            n.ok = !n.ok; n.updatedAt = Date.now();
-            photoDb("readwrite", function (st) { return st.put(n); }).then(paint, function () { n.ok = !n.ok; paint(); });
-          }, n.ok ? "wide on" : "wide"));
           removeBox(card, n.id, function () {
             photoDb("readwrite", function (st) { return st.delete(n.id); }).then(refresh, refresh);
           });
@@ -581,12 +675,10 @@
     return row;
   }
 
-  function okLabel(on) { return (on ? "✓ " : "") + "앱에 써도 됨: " + (on ? "됨" : "안 됨"); }
-
   function photoAddScreen(c) {
     view.appendChild(button("← 내 기록으로", function () { close(c.id); }));
     view.appendChild(el("h1", c.name + " 사진 넣기"));
-    var step = "", care = [], pest = [], picture = null, ok = false, busy = false, preview = "";
+    var step = "", care = [], pest = [], picture = null, busy = false, preview = "";
     var warn = el("p", "", "notice");
     warn.hidden = true; warn.setAttribute("role", "alert");
     function tell(t) { warn.textContent = t; warn.hidden = !t; }
@@ -649,15 +741,6 @@
     text.type = "text"; text.maxLength = 100;
     lab.appendChild(text); view.appendChild(lab);
 
-    view.appendChild(el("p", "사람 얼굴이나 집 주소가 보이면 [안 됨]으로 두세요.", "note"));
-    var okButton = button(okLabel(false), function () {
-      ok = !ok;
-      okButton.textContent = okLabel(ok); okButton.className = ok ? "wide on" : "wide";
-      okButton.setAttribute("aria-pressed", String(ok));
-    }, "wide");
-    okButton.setAttribute("aria-pressed", "false");
-    view.appendChild(okButton);
-
     var save = button("저장", function () {
       if (!step) { tell("어느 단계인지 먼저 골라 주세요."); return; }
       if (busy) { tell("사진을 준비하고 있습니다. 잠시만 기다려 주세요."); return; }
@@ -668,7 +751,7 @@
       if (!season) { tell("저장하지 못했습니다. 저장 공간을 확인해 주세요."); return; }
       var item = {
         id: photoName(store, c.name, date), v: 1, crop: c.id, date: iso(date), made: Date.now(),
-        step: step, care: care.slice(), pest: pest[0] || "", text: text.value.trim(), ok: ok,
+        step: step, care: care.slice(), pest: pest[0] || "", text: text.value.trim(),
         season: season.id, updatedAt: Date.now(), plant: season.plant, blob: picture.blob, w: picture.w, h: picture.h
       };
       save.disabled = true;
@@ -1025,7 +1108,7 @@
     });
   }
 
-  window.FTT = { classify: classify, load: load, photoGroups: photoGroups, plantStatus: plantStatus, addNote: addNote, emptyNotes: emptyNotes, photoName: photoName, emptySeasons: emptySeasons, startSeason: startSeason, currentSeason: currentSeason, loadSeasons: loadSeasons, loadPlant: loadPlant, ensureSeason: ensureSeason, shrink: shrink, photoDb: photoDb };
+  window.FTT = { classify: classify, load: load, photoGroups: photoGroups, plantStatus: plantStatus, addNote: addNote, emptyNotes: emptyNotes, photoName: photoName, pastSeasons: pastSeasons, setOutcome: setOutcome, emptySeasons: emptySeasons, startSeason: startSeason, currentSeason: currentSeason, loadSeasons: loadSeasons, loadPlant: loadPlant, ensureSeason: ensureSeason, shrink: shrink, photoDb: photoDb };
   app = document.getElementById("app");
   if (app) {
     view = el("main"); view.id = "view"; view.hidden = true;
