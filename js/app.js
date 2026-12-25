@@ -1390,9 +1390,9 @@
     return b;
   }
 
-  function group(title, items) {
+  function group(title, items, tag) {
     if (!items.length) return;
-    app.appendChild(el("h2", title));
+    app.appendChild(el(tag || "h2", title));
     var g = el("div", "", "grid");
     items.forEach(function (i) { g.appendChild(cropButton(i)); });
     app.appendChild(g);
@@ -1405,15 +1405,17 @@
     app.appendChild(el("h1", "텃밭에서 밥상까지"));
     app.appendChild(el("p", REGION.name + " 기준입니다", "region"));
     app.appendChild(el("p", (t.test ? "시험 날짜: " : "오늘: ") + t.date.getFullYear() + "년 " + label(t.date), "note"));
+    app.appendChild(el("h2", "지금 해야 할 농사 준비"));
     if (!r.plant.length && !r.prep.length) {
       var box = el("div", "", "notice");
-      box.appendChild(el("strong", "지금은 심는 철이 아닙니다"));
-      if (r.next) box.appendChild(el("p", "다음 할 일: " + label(r.next.date) + "부터 " + r.next.name + " 밭 준비", "note"));
+      box.appendChild(el("strong", "오늘(" + label(t.date) + ")은 작물을 심는 철이 아닙니다."));
+      if (r.next) box.appendChild(el("p", "다음 준비: " + label(r.next.date) + "부터 " + r.next.name + " 밭 준비 (" +
+        Math.round((r.next.date - t.date) / 86400000) + "일 남음)"));
       app.appendChild(box);
     }
+    group("지금 심어요", r.plant, "h3");
+    group("지금 밭을 준비해요", r.prep, "h3");
     myCrops(t.date);
-    group("지금 심어요", r.plant);
-    group("지금 밭을 준비해요", r.prep);
     group("그 밖의 작물", r.other);
     app.appendChild(el("h2", "내 기록 지키기"));
     app.appendChild(backupCard(t.date));
