@@ -135,8 +135,10 @@
     var tip = "";
     if (h && past >= 0) {
       tip = past < h.from
-        ? "수확은 심고 " + h.from + "~" + h.to + "일쯤부터 (" + label(new Date(parseDay(p.date).getTime() + h.from * DAY)) + "쯤)"
-        : "겉잎부터 수확할 때가 되었습니다";
+        ? "수확은 " + (c.harvestSince || "심고") + " " + h.from + "~" + h.to + "일쯤부터 (" + label(new Date(parseDay(p.date).getTime() + h.from * DAY)) + "쯤)"
+        : c.harvestReady || "수확할 때가 되었습니다";
+    } else if (past >= 0 && (c.harvestNote || {})[p.method]) {
+      tip = "수확: " + c.harvestNote[p.method];
     }
     return { days: past < 0 ? "아직 심기 전 날짜입니다" : "심은 지 " + (past + 1) + "일째", tip: tip };
   }
@@ -1742,6 +1744,18 @@
   function load(base) {
     return json(base + "data/crops.json").then(function (ids) {
       return Promise.all(ids.map(function (id) { return json(base + "data/" + id + ".json"); }));
+    }).then(function (list) {
+      // 수확 안내는 작물 화면 ⑤에 확인해 둔 내용만 모은 것. 못 읽어도 앱은 그대로 연다.
+      return json(base + "data/harvest.json").catch(function () { return {}; }).then(function (all) {
+        list.forEach(function (c) {
+          var h = all[c.id] || {};
+          if (h.days) c.harvestDays = h.days;
+          c.harvestSince = h.since;
+          c.harvestReady = h.ready;
+          c.harvestNote = h.note;
+        });
+        return list;
+      });
     });
   }
 
