@@ -585,14 +585,15 @@
     return s ? s.title.split(":")[0] : "";
   }
 
-  // 7단계 중 하나를 고르고 글을 쓴다. [설명과 달라요]로 들어오면 그 단계가 골라져 있다.
+  // 7단계 중 하나를 고르고 글을 쓴다. [내 밭에선 달랐어요]로 들어오면 그 단계가 골라져 있다.
   function writeScreen(c, from) {
     var fromNotes = history.state && history.state.from === "notes";
     var differ = !!stepTitle(c, from);
     var key = differ ? c.id + ".differ." + from : c.id;
     view.appendChild(button(fromNotes ? "← 내 기록으로" : "← 작물로", function () { close(c.id); }));
     view.appendChild(el("h1", c.name + " 글 쓰기"));
-    if (differ) view.appendChild(el("p", "설명과 다른 점을 적어 주세요.", "notice"));
+    var differBox = el("div"), shownFor = "";
+    if (differ) view.appendChild(differBox);
     var saved = draft(key) || {};
     var step = stepTitle(c, saved.step) ? saved.step : (differ ? from : pre && pre.crop === c.id ? pre.step : "");
     var ans = saved.ans || {}, tip = saved.tip || "";
@@ -616,7 +617,20 @@
       });
       row.appendChild(b);
     });
-    function markAll() { marks.forEach(function (m) { m(); }); careBox.hidden = step !== "④"; labelText(); ask(); hint(step); }
+    function markAll() { marks.forEach(function (m) { m(); }); careBox.hidden = step !== "④"; labelText(); ask(); hint(step); about(); }
+    // [내 밭에선 달랐어요]로 들어왔을 때: 지금 고른 단계의 이름을 넣고, 그 단계의 안내를 여기서 다시 볼 수 있게 한다
+    function about() {
+      if (!differ || shownFor === step) return;
+      shownFor = step;
+      var sec = c.sections.filter(function (x) { return x.title.charAt(0) === step; })[0];
+      var name = stepTitle(c, step).replace(" (중부지방)", "");
+      differBox.textContent = "";
+      differBox.appendChild(el("p", "[" + name + "]에 적힌 안내와 내 밭에서 겪은 것이 어떻게 달랐는지 적어 주세요. 이 글은 이 폰에만 저장됩니다.", "notice"));
+      differBox.appendChild(fold(name + " 안내 보기", function (body) {
+        var method = savedMethod(c);
+        sec.blocks.forEach(function (x) { block(body, c, x, method); });
+      }));
+    }
     var labelText = function () {}, ask = function () {};
     var first = el("p", "", "notice first");
     var hint = firstHint(c, first);
@@ -763,7 +777,7 @@
         var d = parseDay(n.date);
         var card = el("div", "", "card");
         card.appendChild(el("h3", stepTitle(c, n.step)));
-        card.appendChild(el("p", (d ? d.getFullYear() + "년 " + label(d) : n.date) + (n.differ ? " · 설명과 달라요" : "")));
+        card.appendChild(el("p", (d ? d.getFullYear() + "년 " + label(d) : n.date) + (n.differ ? " · 내 밭에선 달랐어요" : "")));
         if (n.blob) {
           var url = URL.createObjectURL(n.blob);
           urls.push(url);
@@ -1581,7 +1595,7 @@
       }, "small"));
       app.appendChild(head);
       s.blocks.forEach(function (x) { block(app, c, x, method); });
-      app.appendChild(button("설명과 달라요", function () {
+      app.appendChild(button("내 밭에선 달랐어요", function () {
         go("#" + c.id + "/write/" + encodeURIComponent(s.title.charAt(0)));
       }, "small differ"));
     });
