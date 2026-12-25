@@ -40,7 +40,9 @@ button.gap{margin-top:14px}
 button.mine{margin-bottom:10px}
 button.mine small{display:block}
 .field textarea{display:block;box-sizing:border-box;width:100%;margin-top:6px;font:inherit;padding:10px;border:3px solid #2f6b2f;border-radius:14px;background:#fff;color:inherit}
-button.differ{display:block;margin:12px 0 0 auto}
+p.differq{margin:16px 0 0;text-align:right}
+button.differ{display:block;margin:6px 0 0 auto}
+hr.divide{border:0;border-top:3px solid #c9d4c4;margin:40px 0 10px}
 .id{word-break:break-all}
 .notice ul{margin:0}
 .field input[type=text]{font-weight:400}

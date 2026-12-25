@@ -585,7 +585,7 @@
     return s ? s.title.split(":")[0] : "";
   }
 
-  // 7단계 중 하나를 고르고 글을 쓴다. [내 밭에선 달랐어요]로 들어오면 그 단계가 골라져 있다.
+  // 7단계 중 하나를 고르고 글을 쓴다. [✏ 다른 점 적기]로 들어오면 그 단계가 골라져 있다.
   function writeScreen(c, from) {
     var fromNotes = history.state && history.state.from === "notes";
     var differ = !!stepTitle(c, from);
@@ -618,7 +618,7 @@
       row.appendChild(b);
     });
     function markAll() { marks.forEach(function (m) { m(); }); careBox.hidden = step !== "④"; labelText(); ask(); hint(step); about(); }
-    // [내 밭에선 달랐어요]로 들어왔을 때: 지금 고른 단계의 이름을 넣고, 그 단계의 안내를 여기서 다시 볼 수 있게 한다
+    // [✏ 다른 점 적기]로 들어왔을 때: 지금 고른 단계의 이름을 넣고, 그 단계의 안내를 여기서 다시 볼 수 있게 한다
     function about() {
       if (!differ || shownFor === step) return;
       shownFor = step;
@@ -777,7 +777,7 @@
         var d = parseDay(n.date);
         var card = el("div", "", "card");
         card.appendChild(el("h3", stepTitle(c, n.step)));
-        card.appendChild(el("p", (d ? d.getFullYear() + "년 " + label(d) : n.date) + (n.differ ? " · 내 밭에선 달랐어요" : "")));
+        card.appendChild(el("p", (d ? d.getFullYear() + "년 " + label(d) : n.date) + (n.differ ? " · 다른 점" : "")));
         if (n.blob) {
           var url = URL.createObjectURL(n.blob);
           urls.push(url);
@@ -1584,7 +1584,7 @@
     app.appendChild(figure(c.photo));
     var groups = photoGroups(c, method);
     if (groups.length) app.appendChild(button("사진 모아보기", function () { go("#" + c.id + "/photos"); }, "wide"));
-    function notesButton() { return button("내 기록", function () { go("#" + c.id + "/notes"); }, "wide gap"); }
+    function notesButton() { return button("📒 내 기록 모아 보기", function () { go("#" + c.id + "/notes"); }, "wide gap"); }
     app.appendChild(notesButton());
     c.sections.forEach(function (s) {
       var g = groups.filter(function (x) { return x.title === s.title; })[0];
@@ -1595,10 +1595,15 @@
       }, "small"));
       app.appendChild(head);
       s.blocks.forEach(function (x) { block(app, c, x, method); });
-      app.appendChild(button("내 밭에선 달랐어요", function () {
-        go("#" + c.id + "/write/" + encodeURIComponent(s.title.charAt(0)));
-      }, "small differ"));
+      // ⑦ 먹기는 밭에서 겪는 일이 아니라서 [✏ 다른 점 적기]를 두지 않는다
+      if (s.title.charAt(0) !== "⑦") {
+        app.appendChild(el("p", "안내와 내 밭이 달랐나요?", "note differq"));
+        app.appendChild(button("✏ 다른 점 적기", function () {
+          go("#" + c.id + "/write/" + encodeURIComponent(s.title.charAt(0)));
+        }, "small differ"));
+      }
     });
+    app.appendChild(el("hr", "", "divide"));
     app.appendChild(notesButton());
     app.appendChild(el("h2", "출처와 확인 날짜"));
     app.appendChild(el("p", "확인한 날: " + c.checked));
