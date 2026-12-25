@@ -972,6 +972,192 @@
     view.appendChild(warn);
   }
 
+  // ── 전체 백업: 모든 회차·기록·사진을 zip 파일 하나로 (기록_백업_규격_v2) ──
+  var BACKUP_KEY = "ftt.backup.last", BACKUP_DAYS = 30;
+
+  // 한국 시간 표기 "2027-06-20T18:00:00+09:00"
+  function stamp(ms) {
+    return ms ? new Date(ms + 9 * 3600000).toISOString().slice(0, 19) + "+09:00" : "";
+  }
+
+  // 사진 한 장은 사진 하나를 가진 기록 한 건으로 담는다. 적은 글은 그대로 옮긴다.
+  function backupRecord(c, x, season, photo) {
+    var planted = season && season.plant ? parseDay(season.plant.date) : null;
+    var date = parseDay(x.date);
+    var day = planted && date && date >= planted ? Math.round((date - planted) / DAY) + 1 : null;
+    var r = {
+      id: x.id, updatedAt: stamp(x.updatedAt || x.made), made: stamp(x.made), date: x.date, day: day,
+      step: x.step ? shortStep(c, x.step).replace(/^[①-⑦]\s*/, "") : "", stepNo: x.step || "", care: x.care || [], answers: x.answers || {},
+      tip: x.tip || "", pest: x.pest || "", text: photo ? "" : (x.text || ""), differ: !!x.differ,
+      video: !!x.video, weather: null, photos: []
+    };
+    if (photo) r.photos.push({ id: x.id, file: "사진/" + x.id, w: x.w, h: x.h, text: x.text || "" });
+    return r;
+  }
+
+  // data: [{crop, seasons, notes, photos}] → 텃밭.json 내용과 zip에 넣을 사진
+  function backupData(data, region, now) {
+    var out = { format: "ftt-backup", v: 1, exportedAt: stamp(now), region: region, seasons: [], others: [] };
+    var files = [], count = 0;
+    data.forEach(function (d) {
+      var c = d.crop, byId = {};
+      d.seasons.list.forEach(function (season) {
+        var p = season.plant, item = {
+          id: season.id, crop: { id: c.id, name: c.name, variety: season.variety || "" },
+          started: season.started || "", updatedAt: stamp(season.updatedAt),
+          planted: p ? { date: p.date, method: p.method || "", place: p.place || "", count: season.count || "" } : null,
+          finished: season.finished ? { date: season.finished, result: season.result || "", next: season.next || "", harvest: season.harvest || "" } : null,
+          records: []
+        };
+        byId[season.id] = { item: item, season: season };
+        out.seasons.push(item);
+      });
+      function add(x, photo) {
+        var at = byId[x.season];
+        var r = backupRecord(c, x, at && at.season, photo);
+        if (at) at.item.records.push(r);
+        else { r.crop = { id: c.id, name: c.name }; out.others.push(r); }
+        count++;
+      }
+      d.notes.list.forEach(function (n) { add(n, false); });
+      d.photos.forEach(function (x) {
+        add(x, true);
+        files.push({ name: "사진/" + x.id, blob: x.blob });
+      });
+    });
+    return { json: out, photos: files, records: count, seasons: out.seasons.length };
+  }
+
+  var CRC = (function () {
+    var t = [];
+    for (var n = 0; n < 256; n++) {
+      var v = n;
+      for (var k = 0; k < 8; k++) v = v & 1 ? 0xedb88320 ^ (v >>> 1) : v >>> 1;
+      t[n] = v >>> 0;
+    }
+    return t;
+  })();
+
+  function crc32(bytes) {
+    var v = 0xffffffff;
+    for (var i = 0; i < bytes.length; i++) v = CRC[(v ^ bytes[i]) & 255] ^ (v >>> 8);
+    return (v ^ 0xffffffff) >>> 0;
+  }
+
+  function bytesOf(blob) {
+    return new Promise(function (done, fail) {
+      var reader = new FileReader();
+      reader.onload = function () { done(new Uint8Array(reader.result)); };
+      reader.onerror = function () { fail(reader.error); };
+      reader.readAsArrayBuffer(blob);
+    });
+  }
+
+  // 압축하지 않는 zip. 사진은 이미 JPEG이라 압축해도 거의 줄지 않는다.
+  function zip(files, when) {
+    var enc = new TextEncoder(), parts = [], index = [], offset = 0, size = 0;
+    var time = (when.getHours() << 11) | (when.getMinutes() << 5) | (when.getSeconds() >> 1);
+    var date = ((when.getFullYear() - 1980) << 9) | ((when.getMonth() + 1) << 5) | when.getDate();
+    function head(length, values) {
+      var b = new Uint8Array(length), view = new DataView(b.buffer), at = 0;
+      values.forEach(function (v) {
+        if (v[0] === 2) view.setUint16(at, v[1], true); else view.setUint32(at, v[1], true);
+        at += v[0];
+      });
+      return b;
+    }
+    return files.reduce(function (before, f) {
+      return before.then(function () { return bytesOf(f.blob); }).then(function (data) {
+        var name = enc.encode(f.name), crc = crc32(data);
+        // 0x0800: 파일 이름이 UTF-8 (한글 이름)
+        var common = [[2, 20], [2, 0x0800], [2, 0], [2, time], [2, date], [4, crc], [4, data.length], [4, data.length], [2, name.length], [2, 0]];
+        parts.push(head(30, [[4, 0x04034b50]].concat(common)), name, f.blob);
+        var entry = head(46, [[4, 0x02014b50], [2, 20]].concat(common, [[2, 0], [2, 0], [2, 0], [4, 0], [4, offset]]));
+        index.push(entry, name);
+        offset += 30 + name.length + data.length;
+        size += 46 + name.length;
+      });
+    }, Promise.resolve()).then(function () {
+      var end = head(22, [[4, 0x06054b50], [2, 0], [2, 0], [2, files.length], [2, files.length], [4, size], [4, offset], [2, 0]]);
+      return new Blob(parts.concat(index, end), { type: "application/zip" });
+    });
+  }
+
+  // 저장된 것을 모두 읽는다. 하나라도 읽지 못하면 반쪽 백업을 만들지 않는다.
+  function gather(dbName) {
+    return photoDb("readonly", function (st) { return st.getAll(); }, dbName).then(function (photos) {
+      return crops.map(function (c) {
+        var seasons = loadSeasons(c), notes = loadNotes(c.id);
+        if (!seasons || !notes) throw new Error("read");
+        return { crop: c, seasons: seasons, notes: notes, photos: photos.filter(function (x) { return x.crop === c.id; }) };
+      });
+    });
+  }
+
+  function makeBackup(data, region, now) {
+    var b = backupData(data, region, now.getTime());
+    var text = new Blob([JSON.stringify(b.json, null, 1)], { type: "application/json" });
+    return zip([{ name: "텃밭.json", blob: text }].concat(b.photos), now).then(function (file) {
+      return { blob: file, name: "텃밭백업_" + iso(now).replace(/-/g, "") + ".zip", records: b.records, seasons: b.seasons, photos: b.photos.length };
+    });
+  }
+
+  function download(blob, name) {
+    var url = URL.createObjectURL(blob), a = el("a");
+    a.href = url; a.download = name;
+    document.body.appendChild(a); a.click(); a.remove();
+    setTimeout(function () { URL.revokeObjectURL(url); }, 60000);
+  }
+
+  function lastBackup() {
+    try { return parseDay(localStorage.getItem(BACKUP_KEY)); } catch (e) { return null; }
+  }
+
+  // 백업한 지 30일이 지났거나, 한 번도 안 했는데 첫 기록이 30일 지났을 때
+  function backupDue(last, first, today) {
+    var from = last || first;
+    return !!from && Math.round((today - from) / DAY) >= BACKUP_DAYS;
+  }
+
+  function firstDay() {
+    var all = [];
+    crops.forEach(function (c) {
+      var s = loadSeasons(c);
+      if (s) s.list.forEach(function (x) { if (parseDay(x.started)) all.push(x.started); });
+    });
+    return all.length ? parseDay(all.sort()[0]) : null;
+  }
+
+  function backupCard(today) {
+    var box = el("div", "", "card backup");
+    var due = el("p", "한 달 넘게 백업하지 않았습니다. 아래 [전체 백업]을 눌러 주세요.", "notice");
+    var state = el("p", "", "note"), say = el("p", "", "notice");
+    say.hidden = true; say.setAttribute("role", "status");
+    function show() {
+      var last = lastBackup();
+      due.hidden = !backupDue(last, firstDay(), today);
+      state.textContent = last ? "마지막 백업: " + last.getFullYear() + "년 " + label(last) : "아직 백업한 적이 없습니다";
+    }
+    var b = button("전체 백업", function () {
+      b.disabled = true; say.hidden = false; say.textContent = "백업 파일을 만들고 있습니다. 잠시만 기다려 주세요.";
+      gather().then(function (data) { return makeBackup(data, REGION.name, new Date()); }).then(function (f) {
+        if (!f.seasons && !f.records) { say.textContent = "아직 백업할 기록이 없습니다."; b.disabled = false; return; }
+        download(f.blob, f.name);
+        try { localStorage.setItem(BACKUP_KEY, iso(today)); } catch (e) {}
+        say.textContent = "백업 파일을 내려받았습니다: " + f.name + " (재배 " + f.seasons + "건, 기록 " + f.records + "건, 사진 " + f.photos + "장). 내려받기(다운로드) 폴더를 확인해 주세요.";
+        b.disabled = false; show();
+      }).catch(function () {
+        say.textContent = "백업하지 못했습니다. 저장한 기록은 그대로 있습니다. 화면을 새로 고친 뒤 다시 눌러 주세요.";
+        b.disabled = false;
+      });
+    });
+    box.appendChild(due);
+    box.appendChild(el("p", "심은 기록, 글, 사진을 파일 하나로 내려받습니다. 폰을 바꾸거나 저장이 지워질 때를 대비해 두세요."));
+    box.appendChild(b); box.appendChild(state); box.appendChild(say);
+    show();
+    return box;
+  }
+
   function cropButton(item) {
     var b = el("button", item.crop.name);
     b.type = "button";
@@ -1005,6 +1191,8 @@
     group("지금 심어요", r.plant);
     group("지금 밭을 준비해요", r.prep);
     group("그 밖의 작물", r.other);
+    app.appendChild(el("h2", "내 기록 지키기"));
+    app.appendChild(backupCard(t.date));
   }
 
   function link(name, url) {
@@ -1310,7 +1498,7 @@
     });
   }
 
-  window.FTT = { classify: classify, load: load, photoGroups: photoGroups, plantStatus: plantStatus, addNote: addNote, emptyNotes: emptyNotes, photoName: photoName, guessStep: guessStep, stepMarks: stepMarks, pastSeasons: pastSeasons, setOutcome: setOutcome, emptySeasons: emptySeasons, startSeason: startSeason, currentSeason: currentSeason, loadSeasons: loadSeasons, loadPlant: loadPlant, ensureSeason: ensureSeason, shrink: shrink, photoDb: photoDb };
+  window.FTT = { classify: classify, load: load, photoGroups: photoGroups, plantStatus: plantStatus, addNote: addNote, emptyNotes: emptyNotes, photoName: photoName, guessStep: guessStep, stepMarks: stepMarks, pastSeasons: pastSeasons, setOutcome: setOutcome, emptySeasons: emptySeasons, startSeason: startSeason, currentSeason: currentSeason, loadSeasons: loadSeasons, loadPlant: loadPlant, ensureSeason: ensureSeason, shrink: shrink, photoDb: photoDb, backupData: backupData, makeBackup: makeBackup, backupDue: backupDue, crc32: crc32 };
   app = document.getElementById("app");
   if (app) {
     view = el("main"); view.id = "view"; view.hidden = true;
