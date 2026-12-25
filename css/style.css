@@ -44,3 +44,5 @@ button.differ{display:block;margin:12px 0 0 auto}
 .id{word-break:break-all}
 .notice ul{margin:0}
 .field input[type=text]{font-weight:400}
+.grid.gap{margin-top:14px}
+.mark-line{margin:2px 0}
