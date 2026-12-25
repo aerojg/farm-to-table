@@ -85,7 +85,10 @@
   }
 
   function currentSeason(store) {
-    return store ? store.list.filter(function (x) { return x.id === store.current && !x.finished; })[0] || null : null;
+    if (!store) return null;
+    // 가져오기로 기르는 중인 회차가 둘이 되면, 지금 것을 마친 뒤 남은 것을 이어서 보여 준다
+    var open = store.list.filter(function (x) { return !x.finished; });
+    return open.filter(function (x) { return x.id === store.current; })[0] || open[open.length - 1] || null;
   }
 
   function saveSeasons(id, store) {
@@ -1154,7 +1157,205 @@
     box.appendChild(due);
     box.appendChild(el("p", "심은 기록, 글, 사진을 파일 하나로 내려받습니다. 폰을 바꾸거나 저장이 지워질 때를 대비해 두세요."));
     box.appendChild(b); box.appendChild(state); box.appendChild(say);
+    box.appendChild(el("p", "백업 파일로 기록을 되살릴 때는 [가져오기]를 누르세요.", "note"));
+    box.appendChild(restoreBox());
     show();
+    return box;
+  }
+
+  // ── 가져오기: 백업 파일을 되살린다. 이 폰의 기록은 지우지 않는다 ──
+  var restored = "";
+
+  // 백업 zip에서 파일 이름 → Blob. 다른 프로그램이 다시 압축한 zip도 읽는다.
+  function unzip(file) {
+    return bytesOf(file).then(function (b) {
+      var v = new DataView(b.buffer), end = -1, out = {}, jobs = [];
+      for (var i = b.length - 22; i >= 0 && i >= b.length - 65557; i--) {
+        if (v.getUint32(i, true) === 0x06054b50) { end = i; break; }
+      }
+      if (end < 0) throw new Error("zip");
+      var count = v.getUint16(end + 10, true), at = v.getUint32(end + 16, true), dec = new TextDecoder();
+      for (var n = 0; n < count; n++) {
+        if (v.getUint32(at, true) !== 0x02014b50) throw new Error("zip");
+        var method = v.getUint16(at + 10, true), size = v.getUint32(at + 20, true);
+        var nameLen = v.getUint16(at + 28, true), head = v.getUint32(at + 42, true);
+        var name = dec.decode(b.subarray(at + 46, at + 46 + nameLen));
+        var from = head + 30 + v.getUint16(head + 26, true) + v.getUint16(head + 28, true);
+        jobs.push(unpack(name, method, b.subarray(from, from + size)));
+        at += 46 + nameLen + v.getUint16(at + 30, true) + v.getUint16(at + 32, true);
+      }
+      function unpack(name, method, data) {
+        if (method === 0) { out[name] = new Blob([data]); return Promise.resolve(); }
+        if (method !== 8 || !window.DecompressionStream) return Promise.reject(new Error("zip"));
+        var stream = new Blob([data]).stream().pipeThrough(new DecompressionStream("deflate-raw"));
+        return new Response(stream).blob().then(function (x) { out[name] = x; });
+      }
+      return Promise.all(jobs).then(function () { return out; });
+    });
+  }
+
+  function readBackup(file) {
+    return unzip(file).then(function (files) {
+      if (!files["텃밭.json"]) throw new Error("format");
+      return bytesOf(files["텃밭.json"]).then(function (bytes) {
+        var json = JSON.parse(new TextDecoder().decode(bytes));
+        if (!json || json.format !== "ftt-backup" || !Array.isArray(json.seasons)) throw new Error("format");
+        return { json: json, files: files };
+      });
+    });
+  }
+
+  // 지운 번호는 다시 쓰지 않으므로, 가져온 번호까지 순번에 반영한다
+  function keepSeq(seq, id) {
+    var m = /_(\d{8})_(\d+)_[a-z0-9]{4}(\.jpg)?$/.exec(id);
+    if (m) seq[m[1]] = Math.max(seq[m[1]] || 0, +m[2]);
+  }
+
+  // 백업의 시각이 더 늦을 때만 바꾼다. 백업은 초 단위까지만 적혀 있다.
+  function newer(fileTime, mine) {
+    return (Date.parse(fileTime) || 0) > Math.floor((mine || 0) / 1000) * 1000;
+  }
+
+  // data: gather() 결과(지금 폰). 바꿀 내용을 계산만 하고 저장은 하지 않는다.
+  function mergeBackup(data, backup) {
+    var json = backup.json, plan = { crops: [], photos: [], added: 0, changed: 0, same: 0, missing: 0, unknown: 0 };
+    var by = {};
+    data.forEach(function (d) {
+      by[d.crop.id] = {
+        crop: d.crop, seasons: JSON.parse(JSON.stringify(d.seasons)), notes: JSON.parse(JSON.stringify(d.notes)),
+        photos: d.photos.slice(), touched: false
+      };
+    });
+    function find(list, id) { return list.filter(function (x) { return x.id === id; })[0]; }
+
+    function record(d, r, season) {
+      if (!r || typeof r.id !== "string" || !parseDay(r.date)) return;
+      var p = r.photos && r.photos[0];
+      var list = p ? d.photos : d.notes.list;
+      var old = find(list, r.id);
+      if (old && !newer(r.updatedAt, old.updatedAt || old.made)) { plan.same++; return; }
+      var blob = p ? backup.files[p.file] : null;
+      if (p && !blob && !(old && old.blob)) { plan.missing++; return; }
+      var x = {
+        id: r.id, season: season ? season.id : "", date: r.date,
+        made: Date.parse(r.made || r.updatedAt) || Date.now(), updatedAt: Date.parse(r.updatedAt) || Date.now(),
+        step: r.stepNo || "", care: r.care || [], plant: season ? season.plant : null,
+        text: p ? p.text || "" : r.text || ""
+      };
+      if (r.answers && Object.keys(r.answers).length) x.answers = r.answers;
+      if (r.tip) x.tip = r.tip;
+      if (r.video) x.video = true;
+      if (p) {
+        x.v = 1; x.crop = d.crop.id; x.pest = r.pest || "";
+        x.blob = blob ? new Blob([blob], { type: "image/jpeg" }) : old.blob;
+        x.w = p.w; x.h = p.h;
+        if (!d.notes.pseq) d.notes.pseq = {};
+        keepSeq(d.notes.pseq, x.id);
+        plan.photos.push(x);
+      } else {
+        x.differ = !!r.differ;
+        if (r.pest) x.pest = r.pest;
+        keepSeq(d.notes.seq, x.id);
+      }
+      if (old) { list[list.indexOf(old)] = x; plan.changed++; } else { list.push(x); plan.added++; }
+      d.touched = true;
+    }
+
+    json.seasons.forEach(function (item) {
+      var d = item && item.crop && by[item.crop.id];
+      if (!d || typeof item.id !== "string") { plan.unknown++; return; }
+      var old = find(d.seasons.list, item.id), season = old;
+      if (!old || newer(item.updatedAt, old.updatedAt)) {
+        var p = item.planted, f = item.finished;
+        season = {
+          id: item.id, started: item.started || "",
+          plant: p ? { v: 1, date: p.date, method: p.method || "", place: p.place || "" } : null,
+          variety: item.crop.variety || "", count: p && p.count || "", finished: f ? f.date : "",
+          updatedAt: Date.parse(item.updatedAt) || Date.now()
+        };
+        if (f) { season.result = f.result || ""; season.next = f.next || ""; season.harvest = f.harvest || ""; }
+        if (old) d.seasons.list[d.seasons.list.indexOf(old)] = season; else d.seasons.list.push(season);
+        keepSeq(d.seasons.seq, season.id);
+        d.touched = true;
+      }
+      (item.records || []).forEach(function (r) { record(d, r, season); });
+    });
+    (json.others || []).forEach(function (r) {
+      var d = r && r.crop && by[r.crop.id];
+      if (d) record(d, r, null); else plan.unknown++;
+    });
+
+    Object.keys(by).forEach(function (k) {
+      var d = by[k];
+      if (!d.touched) return;
+      var cur = currentSeason(d.seasons);
+      if (cur) d.seasons.current = cur.id;
+      plan.crops.push(d);
+    });
+    return plan;
+  }
+
+  // 사진을 먼저 저장한다. 중간에 실패해도 다시 가져오면 이어서 채워진다.
+  function applyMerge(plan, dbName) {
+    var saved = !plan.photos.length ? Promise.resolve() : photoDb("readwrite", function (st) {
+      var last;
+      plan.photos.forEach(function (x) { last = st.put(x); });
+      return last;
+    }, dbName);
+    return saved.then(function () {
+      plan.crops.forEach(function (d) {
+        if (!saveNotes(d.crop.id, d.notes) || !saveSeasons(d.crop.id, d.seasons)) throw new Error("save");
+      });
+      if (plan.photos.length && navigator.storage && navigator.storage.persist) navigator.storage.persist();
+    });
+  }
+
+  // 파일 고르기 → 무엇이 달라지는지 보여 주기 → [되살리기]
+  function restoreBox() {
+    var box = el("div"), input = el("input"), say = el("div");
+    input.type = "file"; input.accept = ".zip,application/zip"; input.hidden = true;
+    var pick = button("가져오기", function () { input.click(); }, "wide gap");
+    function tell(text) {
+      say.textContent = "";
+      var p = el("p", text, "notice"); p.setAttribute("role", "status");
+      say.appendChild(p);
+    }
+    input.onchange = function () {
+      var file = input.files[0];
+      input.value = "";
+      if (!file) return;
+      tell("백업 파일을 읽고 있습니다. 잠시만 기다려 주세요.");
+      readBackup(file).then(function (backup) {
+        return gather().then(function (data) { return mergeBackup(data, backup); }).then(function (plan) {
+          var when = String(backup.json.exportedAt || "").slice(0, 10);
+          var made = parseDay(when) ? fullDay(when) + "에 만든 백업입니다. " : "";
+          if (!plan.crops.length) {
+            tell(made + "이 폰에 새로 더할 것이 없습니다.");
+            return;
+          }
+          tell(made + "새로 더할 기록 " + plan.added + "건, 더 새것으로 바꿀 기록 " + plan.changed + "건입니다. 이 폰의 다른 기록은 그대로 둡니다. 전에 지운 기록이 백업에 있으면 다시 생깁니다.");
+          var two = el("div", "", "grid");
+          var yes = button("되살리기", function () {
+            yes.disabled = true;
+            applyMerge(plan).then(function () {
+              restored = "되살렸습니다. 새 기록 " + plan.added + "건, 바꾼 기록 " + plan.changed + "건" +
+                (plan.missing ? ", 사진 파일이 없어 넘어간 기록 " + plan.missing + "건" : "") + "입니다.";
+              var y = window.scrollY;
+              shown = null; render(); window.scrollTo(0, y);
+            }).catch(function () {
+              tell("다 되살리지 못했습니다. 저장 공간을 확인한 뒤 [가져오기]를 다시 눌러 주세요.");
+            });
+          });
+          two.appendChild(yes);
+          two.appendChild(button("그만두기", function () { say.textContent = ""; }));
+          say.appendChild(two);
+        });
+      }).catch(function () {
+        tell("이 파일은 읽지 못했습니다. [전체 백업]으로 받은 텃밭백업 zip 파일을 골라 주세요.");
+      });
+    };
+    box.appendChild(pick); box.appendChild(input); box.appendChild(say);
+    if (restored) { tell(restored); restored = ""; }
     return box;
   }
 
@@ -1498,7 +1699,7 @@
     });
   }
 
-  window.FTT = { classify: classify, load: load, photoGroups: photoGroups, plantStatus: plantStatus, addNote: addNote, emptyNotes: emptyNotes, photoName: photoName, guessStep: guessStep, stepMarks: stepMarks, pastSeasons: pastSeasons, setOutcome: setOutcome, emptySeasons: emptySeasons, startSeason: startSeason, currentSeason: currentSeason, loadSeasons: loadSeasons, loadPlant: loadPlant, ensureSeason: ensureSeason, shrink: shrink, photoDb: photoDb, backupData: backupData, makeBackup: makeBackup, backupDue: backupDue, crc32: crc32 };
+  window.FTT = { classify: classify, load: load, photoGroups: photoGroups, plantStatus: plantStatus, addNote: addNote, emptyNotes: emptyNotes, photoName: photoName, guessStep: guessStep, stepMarks: stepMarks, pastSeasons: pastSeasons, setOutcome: setOutcome, emptySeasons: emptySeasons, startSeason: startSeason, currentSeason: currentSeason, loadSeasons: loadSeasons, loadPlant: loadPlant, ensureSeason: ensureSeason, shrink: shrink, photoDb: photoDb, backupData: backupData, makeBackup: makeBackup, backupDue: backupDue, crc32: crc32, readBackup: readBackup, mergeBackup: mergeBackup, applyMerge: applyMerge };
   app = document.getElementById("app");
   if (app) {
     view = el("main"); view.id = "view"; view.hidden = true;
