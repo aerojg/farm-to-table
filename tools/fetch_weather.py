@@ -3,7 +3,7 @@
 사용법: python fetch_weather.py <지난 자료 폴더> <새로 쓸 폴더>
 결과: w/<시·군 번호>.json (시·군마다 하나), weather.json (충주, 먼저 배포한 앱용)"""
 import json, os, re, sys, urllib.parse
-from concurrent.futures import ThreadPoolExecutor, as_completed
+from concurrent.futures import ThreadPoolExecutor
 from datetime import datetime, timedelta
 
 from test_kma import KST, call, mid_time, short_base, to_grid
@@ -115,20 +115,8 @@ def write_json(path, data):
 def fetch_all(path, wanted, key):
     """{이름표: 요청 값}을 동시에 받아 {이름표: (성공, 내용)}으로 돌려준다."""
     with ThreadPoolExecutor(WORKERS) as pool:
-        jobs = {pool.submit(call, path, params, key): tag for tag, params in wanted.items()}
-        out, bad, again, start = {}, 0, 0, datetime.now(KST)
-        label = path.split("/")[-1]
-        for job in as_completed(jobs):
-            ok, data, _, tries = job.result()
-            out[jobs[job]] = (ok, data)
-            bad += not ok
-            again += tries > 1
-            if not ok and bad <= 3:
-                print(f"  실패 예: {label} {data}", flush=True)
-            if len(out) % 20 == 0 or len(out) == len(wanted):
-                print(f"{label} {len(out)}/{len(wanted)}건, 실패 {bad}, 다시 받음 {again}, "
-                      f"{(datetime.now(KST) - start).total_seconds():.0f}초", flush=True)
-        return out
+        jobs = {tag: pool.submit(call, path, params, key) for tag, params in wanted.items()}
+        return {tag: job.result()[:2] for tag, job in jobs.items()}
 
 
 def main(old_dir, new_dir):
