@@ -1149,7 +1149,7 @@
 
   function backupCard(today) {
     var box = el("div", "", "card backup");
-    var due = el("p", "한 달 넘게 백업하지 않았습니다. 아래 [전체 백업]을 눌러 주세요.", "notice");
+    var due = el("p", "한 달 넘게 백업하지 않았습니다. 아래 [전체 백업하기]를 눌러 주세요.", "notice");
     var state = el("p", "", "note"), say = el("p", "", "notice");
     say.hidden = true; say.setAttribute("role", "status");
     function show() {
@@ -1157,7 +1157,7 @@
       due.hidden = !backupDue(last, firstDay(), today);
       state.textContent = last ? "마지막 백업: " + last.getFullYear() + "년 " + label(last) : "아직 백업한 적이 없습니다";
     }
-    var b = button("전체 백업", function () {
+    var b = button("전체 백업하기", function () {
       b.disabled = true; say.hidden = false; say.textContent = "백업 파일을 만들고 있습니다. 잠시만 기다려 주세요.";
       gather().then(function (data) { return makeBackup(data, REGION.name, new Date()); }).then(function (f) {
         if (!f.seasons && !f.records) { say.textContent = "아직 백업할 기록이 없습니다."; b.disabled = false; return; }
@@ -1173,7 +1173,7 @@
     box.appendChild(due);
     box.appendChild(el("p", "심은 기록, 글, 사진을 파일 하나로 내려받습니다. 폰을 바꾸거나 저장이 지워질 때를 대비해 두세요."));
     box.appendChild(b); box.appendChild(state); box.appendChild(say);
-    box.appendChild(el("p", "백업 파일로 기록을 되살릴 때는 [가져오기]를 누르세요.", "note"));
+    box.appendChild(el("p", "백업 파일로 기록을 되살릴 때는 [백업 가져오기]를 누르세요.", "note"));
     box.appendChild(restoreBox());
     show();
     return box;
@@ -1330,7 +1330,7 @@
   function restoreBox() {
     var box = el("div"), input = el("input"), say = el("div");
     input.type = "file"; input.accept = ".zip,application/zip"; input.hidden = true;
-    var pick = button("가져오기", function () { input.click(); }, "wide gap");
+    var pick = button("백업 가져오기", function () { input.click(); }, "wide gap");
     function tell(text) {
       say.textContent = "";
       var p = el("p", text, "notice"); p.setAttribute("role", "status");
@@ -1359,7 +1359,7 @@
               var y = window.scrollY;
               shown = null; render(); window.scrollTo(0, y);
             }).catch(function () {
-              tell("다 되살리지 못했습니다. 저장 공간을 확인한 뒤 [가져오기]를 다시 눌러 주세요.");
+              tell("다 되살리지 못했습니다. 저장 공간을 확인한 뒤 [백업 가져오기]를 다시 눌러 주세요.");
             });
           });
           two.appendChild(yes);
@@ -1367,7 +1367,7 @@
           say.appendChild(two);
         });
       }).catch(function () {
-        tell("이 파일은 읽지 못했습니다. [전체 백업]으로 받은 텃밭백업 zip 파일을 골라 주세요.");
+        tell("이 파일은 읽지 못했습니다. [전체 백업하기]로 받은 텃밭백업 zip 파일을 골라 주세요.");
       });
     };
     box.appendChild(pick); box.appendChild(input); box.appendChild(say);
@@ -1402,7 +1402,7 @@
     var box = el("div", "", "install"), say = el("div", "", "notice");
     say.hidden = true; say.setAttribute("role", "status");
     if (installed()) return box;
-    box.appendChild(button("바탕화면에 앱 설치", function () {
+    box.appendChild(button("바탕화면에 앱 설치하기", function () {
       if (installPrompt) {
         var p = installPrompt; installPrompt = null; // 한 번만 쓸 수 있다
         p.prompt();
@@ -1417,7 +1417,7 @@
     return box;
   }
 
-  // ── 앱 소개: 처음 한 번만 보이고, 첫 화면 아래 [앱 소개 보기]로 다시 본다 ──
+  // ── 앱 소개: 처음 한 번만 보이고, 첫 화면 아래 [앱 소개 다시 보기]로 다시 본다 ──
   // 설치한 앱은 인터넷 앱과 따로 한 번 보여 준다
   var introDone = false; // 저장이 안 되는 폰에서도 [앱 시작하기] 뒤에는 넘어가도록
   function introKey(standalone) { return standalone ? "ftt.intro.app" : "ftt.intro"; }
@@ -1472,9 +1472,13 @@
     pre = null;
     var t = todayFromAddress();
     var r = classify(crops, t.date);
-    app.appendChild(el("h1", "텃밭에서 밥상까지"));
-    app.appendChild(el("p", REGION.name + " 기준입니다", "region"));
-    app.appendChild(el("p", (t.test ? "시험 날짜: " : "오늘: ") + t.date.getFullYear() + "년 " + label(t.date), "note"));
+    var top = el("div", "", "home-head"), logo = el("img", "", "logo");
+    logo.src = "assets/icons/icon-192.png"; logo.alt = "새싹 그림";
+    top.appendChild(logo);
+    top.appendChild(el("h1", "텃밭에서 밥상까지"));
+    top.appendChild(el("p", REGION.name + " 기준입니다", "region"));
+    top.appendChild(el("p", (t.test ? "시험 날짜: " : "오늘: ") + t.date.getFullYear() + "년 " + label(t.date), "note"));
+    app.appendChild(top);
     app.appendChild(installCard());
     if (window.FTTWeather) {
       app.appendChild(el("h2", "날씨"));
@@ -1494,7 +1498,7 @@
     group("그 밖의 작물", r.other);
     app.appendChild(el("h2", "내 기록 지키기"));
     app.appendChild(backupCard(t.date));
-    app.appendChild(button("앱 소개 보기", function () { location.hash = "intro"; }, "wide gap"));
+    app.appendChild(button("앱 소개 다시 보기", function () { location.hash = "intro"; }, "wide gap"));
     app.appendChild(el("p", "그림과 앱 아이콘은 AI(Claude)로 만들었습니다.", "note"));
     app.appendChild(el("p", "Copyright (c) 2026 aerojg. All rights reserved.", "note"));
   }
