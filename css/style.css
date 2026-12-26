@@ -1,11 +1,11 @@
 /* Copyright (c) 2026 aerojg. All rights reserved. See LICENSE. */
 *{box-sizing:border-box}
-body{margin:0;background:#f7f8f3;color:#1d241a;font-family:system-ui,"Malgun Gothic",sans-serif;font-size:20px;line-height:1.6;word-break:keep-all;overflow-wrap:anywhere}
+body{margin:0;background:#fbf8f0;color:#1d241a;font-family:system-ui,"Malgun Gothic",sans-serif;font-size:20px;line-height:1.6;word-break:keep-all;overflow-wrap:anywhere}
 main{max-width:640px;margin:0 auto;padding:12px 14px 40px}
-h1{font-size:28px;margin:8px 0}
-h2{font-size:23px;margin:26px 0 10px;padding-left:10px;border-left:8px solid #2f6b2f}
+h1{font-size:28px;margin:8px 0;color:#1f4a1f}
+h2{font-size:23px;margin:26px 0 10px;padding-left:10px;border-left:8px solid #2f6b2f;color:#1f4a1f}
 .region,.note{margin:4px 0}
-.notice{background:#fff3c4;border:2px solid #7a5c00;border-radius:12px;padding:12px 14px;margin:14px 0}
+.notice{background:#fbe3cc;border:2px solid #8a4b12;border-radius:12px;padding:12px 14px;margin:14px 0}
 .grid{display:grid;grid-template-columns:1fr 1fr;gap:10px}
 button{min-height:64px;width:100%;font:inherit;font-weight:700;color:#14330f;background:#fff;border:3px solid #2f6b2f;border-radius:14px;padding:8px;cursor:pointer}
 button small{display:block;font-size:17px;font-weight:400}
@@ -59,7 +59,18 @@ hr.divide{border:0;border-top:3px solid #c9d4c4;margin:40px 0 10px}
 button{box-shadow:0 4px 0 #2f6b2f;margin-bottom:4px}
 button.on{box-shadow:0 4px 0 #14330f}
 button:disabled{box-shadow:none}
-.card,.intro ul{background:#dde4d3;border:0;border-radius:6px}
+.card,.intro ul{background:#e6ead9;border:0;border-radius:6px}
+/* 칸의 뜻에 따라 색을 나눈다: 날씨 하늘색, 주의 살구색, 기록 연녹색 */
+.card.sky{background:#dcebf5}
+.card.warn{background:#fbe3cc}
+.today{border:0;border-radius:6px}
+/* 첫 화면 머리띠 */
+.home-head{background:#2f6b2f;color:#fff;border-radius:16px;padding:10px 8px 6px}
+.home-head h1,.home-head .note{color:#fff}
+.home-head .logo{background:#fff;padding:3px}
+/* 화면 가운데 두는 밑줄 글 */
+p.center{text-align:center}
+p.center a,button.quiet{color:#1f4a1f;font-size:17px}
 button.quiet{display:block;width:auto;min-height:56px;margin:18px auto 4px;font-size:17px;font-weight:400;color:#3d4639;background:none;border:0;box-shadow:none;text-decoration:underline}
 .today h2{margin:0 0 8px;padding:0;border:0;font-size:21px}
 .today p{margin:6px 0 0}

@@ -57,7 +57,7 @@
   function footer(box, data) {
     box.appendChild(el("p", "자료: 기상청 (" + when(data.updated) + "에 받음)", "note"));
     box.appendChild(el("p", "산간은 더 낮을 수 있고, 먼 날의 예보는 바뀔 수 있습니다.", "note"));
-    var p = el("p", "", "note"), a = el("a", "특보는 기상청에서 확인하세요");
+    var p = el("p", "", "note center"), a = el("a", "특보는 기상청에서 확인하세요");
     a.href = "https://www.weather.go.kr"; a.target = "_blank"; a.rel = "noopener";
     p.appendChild(a); box.appendChild(p);
   }
@@ -70,7 +70,7 @@
   }
 
   function alertList(box, alerts) {
-    var card = el("div", "", "card");
+    var card = el("div", "", "card warn");
     box.appendChild(card);
     box = card;
     box.appendChild(el("h3", "이번 주 농사 주의"));
@@ -94,7 +94,7 @@
     var r = read(data, now);
     box.textContent = "";
     if (r.stale) { missing(box, data); onlyHere(box); return; }
-    var first = r.days[0], card = el("div", "", "card");
+    var first = r.days[0], card = el("div", "", "card sky");
     card.appendChild(el("strong", (first.date === iso(now) ? "오늘 " : "") + label(first.date)));
     card.appendChild(el("p", line(first), "mark-line"));
     box.appendChild(card);
@@ -111,7 +111,7 @@
     box.textContent = "";
     if (r.stale) { missing(box, data); onlyHere(box); return; }
     r.days.forEach(function (d) {
-      var card = el("div", "", "card");
+      var card = el("div", "", "card sky");
       card.appendChild(el("strong", (d.date === iso(now) ? "오늘 " : "") + label(d.date)));
       card.appendChild(el("p", line(d), "mark-line"));
       box.appendChild(card);
