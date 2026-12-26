@@ -1375,13 +1375,46 @@
     return box;
   }
 
-  // 앱처럼 설치해 쓰는 방법
-  function installHelp() {
-    return fold("휴대폰에 앱처럼 설치하기", function (body) {
-      body.appendChild(el("p", "갤럭시: 크롬에서 오른쪽 위 ⋮ 를 누르고 [홈 화면에 추가] 또는 [앱 설치]를 누릅니다."));
-      body.appendChild(el("p", "아이폰: 사파리에서 [공유] 단추를 누르고 [홈 화면에 추가]를 누릅니다."));
-      body.appendChild(el("p", "카카오톡 안에서 열었다면 먼저 크롬이나 사파리로 열어 주세요. 기록은 연 앱마다 따로 저장됩니다.", "notice"));
-    });
+  // ── 카카오톡 안에서 열면 폰의 인터넷 앱으로 넘긴다. 카톡 안에서는 백업이 안 되고 기록도 따로 저장된다 ──
+  function isKakao(ua) { return /KAKAOTALK/i.test(ua); }
+  function externalUrl(href) { return "kakaotalk://web/openExternal?url=" + encodeURIComponent(href); }
+
+  function kakaoGate() {
+    app.textContent = "";
+    app.appendChild(el("h1", "텃밭에서 밥상까지"));
+    app.appendChild(el("p", "카카오톡 안에서는 기록을 백업할 수 없습니다. 폰의 인터넷 앱으로 열어 주세요.", "notice"));
+    app.appendChild(button("인터넷 앱으로 열기", function () { location.href = externalUrl(location.href); }, "wide"));
+    app.appendChild(el("p", "단추를 눌러도 열리지 않으면, 카카오톡 화면 모서리의 메뉴(⋮)에서 [다른 브라우저로 열기]를 누르세요."));
+  }
+
+  // ── 바탕화면에 설치 ──
+  var installPrompt = null; // 브라우저가 설치 창을 띄워 줄 수 있을 때만 있다
+  function installGuide(ua) {
+    if (/iPhone|iPad|iPod/.test(ua)) return "아이폰: 사파리에서 [공유] 단추를 누르고 [홈 화면에 추가]를 누릅니다.";
+    if (/SamsungBrowser/.test(ua)) return "삼성 인터넷: 메뉴(☰)를 누르고 [현재 페이지 추가], [홈 화면]을 차례로 누릅니다.";
+    if (/Android/.test(ua)) return "갤럭시 크롬: 오른쪽 위 ⋮ 를 누르고 [홈 화면에 추가] 또는 [앱 설치]를 누릅니다.";
+    return "컴퓨터: 주소창 오른쪽의 설치 그림을 누릅니다.";
+  }
+  function installed() {
+    return navigator.standalone === true || !!(window.matchMedia && window.matchMedia("(display-mode: standalone)").matches);
+  }
+  function installCard() {
+    var box = el("div", "", "install"), say = el("div", "", "notice");
+    say.hidden = true; say.setAttribute("role", "status");
+    if (installed()) return box;
+    box.appendChild(button("바탕화면에 설치", function () {
+      if (installPrompt) {
+        var p = installPrompt; installPrompt = null; // 한 번만 쓸 수 있다
+        p.prompt();
+        return;
+      }
+      say.textContent = "";
+      say.appendChild(el("p", installGuide(navigator.userAgent)));
+      say.appendChild(el("p", "이미 설치했다면 앱 목록에서 [텃밭에서 밥상] 아이콘을 찾으세요."));
+      say.hidden = false;
+    }, "wide gap"));
+    box.appendChild(say);
+    return box;
   }
 
   function cropButton(item) {
@@ -1407,6 +1440,7 @@
     app.appendChild(el("h1", "텃밭에서 밥상까지"));
     app.appendChild(el("p", REGION.name + " 기준입니다", "region"));
     app.appendChild(el("p", (t.test ? "시험 날짜: " : "오늘: ") + t.date.getFullYear() + "년 " + label(t.date), "note"));
+    app.appendChild(installCard());
     if (window.FTTWeather) {
       app.appendChild(el("h2", "날씨"));
       app.appendChild(window.FTTWeather.home(function () { location.hash = "weather"; }));
@@ -1425,7 +1459,6 @@
     group("그 밖의 작물", r.other);
     app.appendChild(el("h2", "내 기록 지키기"));
     app.appendChild(backupCard(t.date));
-    app.appendChild(installHelp());
     app.appendChild(el("p", "그림과 앱 아이콘은 AI(Claude)로 만들었습니다.", "note"));
     app.appendChild(el("p", "Copyright (c) 2026 aerojg. All rights reserved.", "note"));
   }
@@ -1765,9 +1798,16 @@
     });
   }
 
-  window.FTT = { classify: classify, load: load, photoGroups: photoGroups, plantStatus: plantStatus, addNote: addNote, emptyNotes: emptyNotes, photoName: photoName, guessStep: guessStep, stepMarks: stepMarks, pastSeasons: pastSeasons, setOutcome: setOutcome, emptySeasons: emptySeasons, startSeason: startSeason, currentSeason: currentSeason, loadSeasons: loadSeasons, loadPlant: loadPlant, ensureSeason: ensureSeason, shrink: shrink, photoDb: photoDb, backupData: backupData, makeBackup: makeBackup, backupDue: backupDue, crc32: crc32, readBackup: readBackup, mergeBackup: mergeBackup, applyMerge: applyMerge };
+  window.FTT = { classify: classify, load: load, photoGroups: photoGroups, plantStatus: plantStatus, addNote: addNote, emptyNotes: emptyNotes, photoName: photoName, guessStep: guessStep, stepMarks: stepMarks, pastSeasons: pastSeasons, setOutcome: setOutcome, emptySeasons: emptySeasons, startSeason: startSeason, currentSeason: currentSeason, loadSeasons: loadSeasons, loadPlant: loadPlant, ensureSeason: ensureSeason, shrink: shrink, photoDb: photoDb, backupData: backupData, makeBackup: makeBackup, backupDue: backupDue, crc32: crc32, readBackup: readBackup, mergeBackup: mergeBackup, applyMerge: applyMerge, isKakao: isKakao, externalUrl: externalUrl, installGuide: installGuide };
   app = document.getElementById("app");
-  if (app) {
+  if (app && isKakao(navigator.userAgent)) {
+    kakaoGate();
+    location.href = externalUrl(location.href);
+  } else if (app) {
+    window.addEventListener("beforeinstallprompt", function (e) { e.preventDefault(); installPrompt = e; });
+    window.addEventListener("appinstalled", function () {
+      var card = document.querySelector(".install"); if (card) card.textContent = "";
+    });
     // 설치와 인터넷이 끊겼을 때를 위한 것. 시험 화면에는 #app 이 없어 켜지 않는다.
     if ("serviceWorker" in navigator) navigator.serviceWorker.register("sw.js").catch(function () {});
     view = el("main"); view.id = "view"; view.hidden = true;
