@@ -1,6 +1,6 @@
 // Copyright (c) 2026 aerojg. All rights reserved. See LICENSE.
 // 인터넷이 되면 늘 새 것을 받고, 끊겼을 때만 저장해 둔 것을 보여 준다.
-var CACHE = "ftt-v11";
+var CACHE = "ftt-v12";
 var CORE = [
   "./",
   "index.html",
@@ -10,6 +10,7 @@ var CORE = [
   "manifest.webmanifest",
   "data/crops.json",
   "data/harvest.json",
+  "data/sources.json",
   "data/lettuce.json",
   "data/crown-daisy.json",
   "data/chicory.json",

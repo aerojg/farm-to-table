@@ -1,0 +1,88 @@
+{
+ "lettuce": [
+  [
+   "손질·보관 (농촌진흥청, 잎채소 공통)",
+   "https://www.rda.go.kr/board/board.do?mode=view&prgId=day_farmprmninfoEntry&dataNo=100000805469"
+  ],
+  [
+   "보관, 사과와 따로 (농촌진흥청)",
+   "https://www.rda.go.kr/board/board.do?boardId=farmprmninfo&prgId=day_farmprmninfoEntry&mode=updateCnt&dataNo=100000790713"
+  ]
+ ],
+ "crown-daisy": [
+  [
+   "손질·보관 (농촌진흥청, 잎채소 공통)",
+   "https://www.rda.go.kr/board/board.do?mode=view&prgId=day_farmprmninfoEntry&dataNo=100000805469"
+  ]
+ ],
+ "chicory": [
+  [
+   "손질·보관 (농촌진흥청, 잎채소 공통)",
+   "https://www.rda.go.kr/board/board.do?mode=view&prgId=day_farmprmninfoEntry&dataNo=100000805469"
+  ]
+ ],
+ "kale": [
+  [
+   "손질·보관 (농촌진흥청, 잎채소 공통)",
+   "https://www.rda.go.kr/board/board.do?mode=view&prgId=day_farmprmninfoEntry&dataNo=100000805469"
+  ],
+  [
+   "해충 (농사로)",
+   "https://www.nongsaro.go.kr/portal/ps/psb/psby/vodPlay.ps?mvpNo=821&mvpClipNo=2"
+  ]
+ ],
+ "chard": [
+  [
+   "손질·보관 (농촌진흥청, 잎채소 공통)",
+   "https://www.rda.go.kr/board/board.do?mode=view&prgId=day_farmprmninfoEntry&dataNo=100000805469"
+  ],
+  [
+   "씨 뿌리는 때 (농사로)",
+   "https://www.nongsaro.go.kr/portal/ps/psb/psbl/workScheduleDtl.ps?menuId=PS00087&cntntsNo=30603&sKidofcomdtySeCode=VC"
+  ]
+ ],
+ "potato": [
+  [
+   "씨감자 싹 틔우기와 자르기 (농촌진흥청)",
+   "https://www.rda.go.kr/board/board.do?mode=view&prgId=day_farmprmninfoEntry&dataNo=100000807551"
+  ],
+  [
+   "씨감자 관리 (농촌진흥청)",
+   "https://www.rda.go.kr/middlePopOpenPopNongsaroDBView.do?no=1839"
+  ]
+ ],
+ "carrot": [
+  [
+   "씨 뿌리는 때 (농사로)",
+   "https://www.nongsaro.go.kr/portal/ps/psb/psbl/workScheduleDtl.ps?menuId=PS00087&cntntsNo=30605&sKidofcomdtySeCode=VC"
+  ],
+  [
+   "보관, 사과와 따로 (농촌진흥청)",
+   "https://www.rda.go.kr/board/board.do?boardId=farmprmninfo&prgId=day_farmprmninfoEntry&mode=updateCnt&dataNo=100000790713"
+  ]
+ ],
+ "green-onion": [
+  [
+   "재배 영상 (농사로)",
+   "https://www.nongsaro.go.kr/portal/ps/psb/psby/vodPlay.ps?mvpNo=1712"
+  ],
+  [
+   "파밤나방 (농촌진흥청)",
+   "https://www.rda.go.kr/middlePopOpenPopNongsaroDBView.do?no=2345"
+  ],
+  [
+   "파총채벌레, 쪽파 자료 (제주특별자치도)",
+   "https://www.rda.go.kr/middlePopOpenPopNongsaroDBView.do?no=1998"
+  ]
+ ],
+ "chive": [
+  [
+   "밭 준비 (농사로)",
+   "https://www.nongsaro.go.kr/portal/ps/psb/psbl/workScheduleDtl.ps?menuId=PS00087&cntntsNo=30620&sKidofcomdtySeCode=VC"
+  ],
+  [
+   "모종 심는 때 (농촌진흥청)",
+   "http://www.rda.go.kr/board/board.do?boardId=farmprmninfo&prgId=day_farmprmninfoEntry&currPage=2&dataNo=100000733086&mode=updateCnt"
+  ]
+ ]
+}

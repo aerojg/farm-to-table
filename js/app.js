@@ -1756,6 +1756,12 @@
         });
         return list;
       });
+    }).then(function (list) {
+      // 작물 파일 뒤에 더하는 출처. 못 읽어도 앱은 그대로 연다.
+      return json(base + "data/sources.json").catch(function () { return {}; }).then(function (more) {
+        list.forEach(function (c) { c.sources = c.sources.concat(more[c.id] || []); });
+        return list;
+      });
     });
   }
 
