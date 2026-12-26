@@ -74,3 +74,8 @@ p.center a,button.quiet{color:#1f4a1f;font-size:17px}
 button.quiet{display:block;width:auto;min-height:56px;margin:18px auto 4px;font-size:17px;font-weight:400;color:#3d4639;background:none;border:0;box-shadow:none;text-decoration:underline}
 .today h2{margin:0 0 8px;padding:0;border:0;font-size:21px}
 .today p{margin:6px 0 0}
+/* 작물 화면: 이름 띠와 접어 두는 단계 */
+.crop-head{margin-top:14px;padding:6px 8px}
+.stepfold{margin:10px 0}
+.stepfold>button{font-size:19px}
+.stepbody{padding:6px 2px}

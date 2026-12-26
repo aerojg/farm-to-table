@@ -276,17 +276,16 @@
       var today = todayFromAddress().date;
       var store = loadSeasons(c), season = currentSeason(store), before = pastSeasons(store);
       var p = season && season.plant && parseDay(season.plant.date) ? season.plant : null;
-      var planted = button("심었어요", function () {
+      var planted = button("이미 심었어요", function () {
         update(function (store, cur) {
           (cur || startSeason(store, c.name, today)).plant = { v: 1, date: iso(today), method: method, place: "" };
         }, "저장했습니다");
       }, "wide gap");
       if (!p) past(before, false);
       if (!season) {
-        box.appendChild(button("재배 시작", function () {
+        box.appendChild(button("밭 준비부터 시작하기", function () {
           update(function (store, cur) { if (!cur) startSeason(store, c.name, today); }, "재배를 시작했습니다. 이제 밭 준비부터 기록할 수 있습니다.");
         }, "wide"));
-        box.appendChild(el("p", "밭 준비부터 남기려면 [재배 시작]을 누르세요.", "note"));
         box.appendChild(planted);
       } else {
         var card = el("div", "", "card");
@@ -1683,15 +1682,39 @@
     return back;
   }
 
+  // 펼쳐 둔 단계는 모종·씨앗을 바꿔도 그대로 둔다
+  var openSteps = {};
+  function stepFold(key, title, fill) {
+    var box = el("div", "", "stepfold"), body = el("div", "", "stepbody");
+    var b = button("", function () { openSteps[key] = !openSteps[key]; draw(); }, "row");
+    var mark = el("span", "", "mark");
+    b.appendChild(el("span", title)); b.appendChild(mark);
+    function draw() {
+      var open = !!openSteps[key];
+      if (open && !body.firstChild) fill(body);
+      body.hidden = !open;
+      mark.textContent = open ? "접기 ▲" : "펴기 ▼";
+      b.setAttribute("aria-expanded", String(open));
+    }
+    box.appendChild(b); box.appendChild(body); draw();
+    return box;
+  }
+
   function cropScreen(c, method) {
     method = method || savedMethod(c);
     app.appendChild(backButton());
-    app.appendChild(el("h1", c.name));
+    var head = el("div", "", "home-head crop-head");
+    head.appendChild(el("h1", c.name));
+    app.appendChild(head);
+    app.appendChild(c.photo ? figure(c.photo) : el("p", "수확 사진은 준비 중입니다.", "note"));
     app.appendChild(todayBox(c, todayFromAddress().date));
+
+    // 내가 남기는 것
+    app.appendChild(el("h2", "내 재배"));
     var pick = el("div", "", "grid");
     c.methods.forEach(function (m) {
       var on = m.key === method;
-      var b = el("button", (on ? "✓ " : "") + m.label, on ? "on" : "");
+      var b = el("button", (on ? "✓ " : "") + m.label.replace(/(으로|로) 시작$/, ""), on ? "on" : "");
       b.type = "button"; b.setAttribute("aria-pressed", String(on));
       b.onclick = function () {
         try { localStorage.setItem("ftt.method." + c.id, m.key); } catch (e) {}
@@ -1702,30 +1725,28 @@
     });
     app.appendChild(pick);
     app.appendChild(plantBox(c, method));
-    app.appendChild(c.photo ? figure(c.photo) : el("p", "수확 사진은 준비 중입니다.", "note"));
+    app.appendChild(button("📒 내 기록 보기", function () { go("#" + c.id + "/notes"); }, "wide gap"));
+
+    // 보고 배우는 것
+    app.appendChild(el("h2", "텃밭에서 밥상까지 참고정보"));
     var groups = photoGroups(c, method);
-    if (groups.length) app.appendChild(button("사진 모아보기", function () { go("#" + c.id + "/photos"); }, "wide"));
-    function notesButton() { return button("📒 내 기록 모아 보기", function () { go("#" + c.id + "/notes"); }, "wide gap"); }
-    app.appendChild(notesButton());
     c.sections.forEach(function (s) {
       var g = groups.filter(function (x) { return x.title === s.title; })[0];
-      var head = el("div", "", "stephead");
-      head.appendChild(el("h2", s.title));
-      if (g) head.appendChild(button("사진 " + g.list.length + "장", function () {
-        go("#" + c.id + "/photo/" + encodeURIComponent(g.step) + "/0");
-      }, "small"));
-      app.appendChild(head);
-      s.blocks.forEach(function (x) { block(app, c, x, method); });
-      // ⑦ 먹기는 밭에서 겪는 일이 아니라서 [✏ 다른 점 적기]를 두지 않는다
-      if (s.title.charAt(0) !== "⑦") {
-        app.appendChild(el("p", "안내와 내 밭이 달랐나요?", "note differq"));
-        app.appendChild(button("✏ 다른 점 적기", function () {
-          go("#" + c.id + "/write/" + encodeURIComponent(s.title.charAt(0)));
-        }, "small differ"));
-      }
+      app.appendChild(stepFold(c.id + s.title.charAt(0), s.title, function (body) {
+        if (g) body.appendChild(button("사진 " + g.list.length + "장", function () {
+          go("#" + c.id + "/photo/" + encodeURIComponent(g.step) + "/0");
+        }, "small"));
+        s.blocks.forEach(function (x) { block(body, c, x, method); });
+        // ⑦ 먹기는 밭에서 겪는 일이 아니라서 [✏ 다른 점 적기]를 두지 않는다
+        if (s.title.charAt(0) !== "⑦") {
+          body.appendChild(el("p", "안내와 내 밭이 달랐나요?", "note differq"));
+          body.appendChild(button("✏ 다른 점 적기", function () {
+            go("#" + c.id + "/write/" + encodeURIComponent(s.title.charAt(0)));
+          }, "small differ"));
+        }
+      }));
     });
-    app.appendChild(el("hr", "", "divide"));
-    app.appendChild(notesButton());
+    if (groups.length) app.appendChild(button("단계별 사진 모아 보기", function () { go("#" + c.id + "/photos"); }, "wide gap"));
     app.appendChild(el("h2", "출처와 확인 날짜"));
     app.appendChild(el("p", "확인한 날: " + c.checked));
     c.sources.forEach(function (l) { app.appendChild(link(l[0], l[1])); });
