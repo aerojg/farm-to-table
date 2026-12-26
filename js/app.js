@@ -1417,6 +1417,41 @@
     return box;
   }
 
+  // ── 앱 소개: 처음 한 번만 보이고, 첫 화면 아래 [앱 소개 보기]로 다시 본다 ──
+  // 설치한 앱은 인터넷 앱과 따로 한 번 보여 준다
+  var introDone = false; // 저장이 안 되는 폰에서도 [앱 시작하기] 뒤에는 넘어가도록
+  function introKey(standalone) { return standalone ? "ftt.intro.app" : "ftt.intro"; }
+  function introSeen() {
+    if (introDone) return true;
+    try { return !!localStorage.getItem(introKey(installed())); } catch (e) { return false; }
+  }
+  function endIntro() {
+    introDone = true;
+    try { localStorage.setItem(introKey(installed()), "1"); } catch (e) {}
+    if (location.hash) location.hash = ""; else { shown = null; render(); }
+  }
+  function introCard(count, onStart) {
+    var box = el("div", "", "intro");
+    var logo = el("img"); logo.src = "assets/icons/icon-192.png"; logo.alt = "새싹 그림";
+    box.appendChild(logo);
+    box.appendChild(el("h1", "텃밭에서 밥상까지"));
+    box.appendChild(el("p", "작물 심기부터 거두어 먹기까지 알려 드리고, 내 텃밭 일을 기록하는 앱입니다."));
+    var ul = el("ul");
+    [["지금 심을 작물과 할 일"],
+     ["작물 " + count + "가지 키우는 법", "(작물 수는 계속 늘려 갈 예정입니다)"],
+     ["사진과 글로 남기는 내 기록"],
+     ["텃밭 지역 날씨와 농사 주의사항", "(지금은 충주시만 보이며, 전국으로 넓힐 예정입니다)"]
+    ].forEach(function (x) {
+      var li = el("li", x[0]);
+      if (x[1]) li.appendChild(el("small", x[1]));
+      ul.appendChild(li);
+    });
+    box.appendChild(ul);
+    box.appendChild(el("p", "무료이며 로그인이 없습니다. 기록은 내 폰에만 저장됩니다."));
+    box.appendChild(button("앱 시작하기", onStart, "wide on"));
+    return box;
+  }
+
   function cropButton(item) {
     var b = el("button", item.crop.name);
     b.type = "button";
@@ -1459,6 +1494,7 @@
     group("그 밖의 작물", r.other);
     app.appendChild(el("h2", "내 기록 지키기"));
     app.appendChild(backupCard(t.date));
+    app.appendChild(button("앱 소개 보기", function () { location.hash = "intro"; }, "wide gap"));
     app.appendChild(el("p", "그림과 앱 아이콘은 AI(Claude)로 만들었습니다.", "note"));
     app.appendChild(el("p", "Copyright (c) 2026 aerojg. All rights reserved.", "note"));
   }
@@ -1740,12 +1776,15 @@
     var c = crops.filter(function (x) { return x.id === part[0]; })[0];
     var over = !!c && ["photos", "photo", "notes", "write", "photoadd"].indexOf(part[1]) >= 0;
     var week = !c && part[0] === "weather" && !!window.FTTWeather;
-    var key = c ? c.id : week ? "weather" : "";
+    var intro = part[0] === "intro" || (!part[0] && !introSeen());
+    var key = c ? c.id : week ? "weather" : intro ? "intro" : "";
 
     // 작물 화면은 한 번 만든 것을 그대로 두어, 펼친 칸과 읽던 자리가 남게 한다
     if (!c || shown !== key) {
       app.textContent = "";
-      if (c) cropScreen(c); else if (week) weatherScreen(); else home();
+      if (c) cropScreen(c); else if (week) weatherScreen();
+      else if (intro) app.appendChild(introCard(crops.length, endIntro));
+      else home();
       shown = key; readingAt = 0;
       if (!over) window.scrollTo(0, 0);
     } else if (c && !over && !view.hidden) {
@@ -1798,7 +1837,7 @@
     });
   }
 
-  window.FTT = { classify: classify, load: load, photoGroups: photoGroups, plantStatus: plantStatus, addNote: addNote, emptyNotes: emptyNotes, photoName: photoName, guessStep: guessStep, stepMarks: stepMarks, pastSeasons: pastSeasons, setOutcome: setOutcome, emptySeasons: emptySeasons, startSeason: startSeason, currentSeason: currentSeason, loadSeasons: loadSeasons, loadPlant: loadPlant, ensureSeason: ensureSeason, shrink: shrink, photoDb: photoDb, backupData: backupData, makeBackup: makeBackup, backupDue: backupDue, crc32: crc32, readBackup: readBackup, mergeBackup: mergeBackup, applyMerge: applyMerge, isKakao: isKakao, externalUrl: externalUrl, installGuide: installGuide };
+  window.FTT = { classify: classify, load: load, photoGroups: photoGroups, plantStatus: plantStatus, addNote: addNote, emptyNotes: emptyNotes, photoName: photoName, guessStep: guessStep, stepMarks: stepMarks, pastSeasons: pastSeasons, setOutcome: setOutcome, emptySeasons: emptySeasons, startSeason: startSeason, currentSeason: currentSeason, loadSeasons: loadSeasons, loadPlant: loadPlant, ensureSeason: ensureSeason, shrink: shrink, photoDb: photoDb, backupData: backupData, makeBackup: makeBackup, backupDue: backupDue, crc32: crc32, readBackup: readBackup, mergeBackup: mergeBackup, applyMerge: applyMerge, isKakao: isKakao, externalUrl: externalUrl, installGuide: installGuide, introCard: introCard, introKey: introKey };
   app = document.getElementById("app");
   if (app && isKakao(navigator.userAgent)) {
     kakaoGate();

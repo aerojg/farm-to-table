@@ -48,3 +48,8 @@ hr.divide{border:0;border-top:3px solid #c9d4c4;margin:40px 0 10px}
 .field input[type=text]{font-weight:400}
 .grid.gap{margin-top:14px}
 .mark-line{margin:2px 0}
+.intro{text-align:center}
+.intro img{width:96px;height:96px;border-radius:22px;margin-top:8px}
+.intro ul{text-align:left;background:#fff;border:2px solid #b9c4b0;border-radius:14px;padding:10px 12px 10px 34px}
+.intro li{margin:8px 0}
+.intro li small{display:block;font-size:17px;color:#3d4639}
