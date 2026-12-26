@@ -1480,6 +1480,29 @@
     return b;
   }
 
+  // 처음 10가지는 바로 보이고, 뒤에 더하는 작물은 [더 많은 작물 펼쳐 보기] 안에 둔다
+  var FIRST_CROPS = 10, moreOpen = false;
+  function cropList(items) {
+    var box = el("div");
+    function grid(list) {
+      var g = el("div", "", "grid");
+      list.forEach(function (i) { g.appendChild(cropButton(i)); });
+      return g;
+    }
+    box.appendChild(grid(items.slice(0, FIRST_CROPS)));
+    if (items.length <= FIRST_CROPS) return box;
+    var more = grid(items.slice(FIRST_CROPS));
+    var b = button("", function () { moreOpen = !moreOpen; draw(); }, "wide gap");
+    function draw() {
+      more.hidden = !moreOpen;
+      b.textContent = moreOpen ? "추가 작물 접기 ▲" : "더 많은 작물 펼쳐 보기 ▼";
+      b.setAttribute("aria-expanded", String(moreOpen));
+    }
+    more.className = "grid gap";
+    box.appendChild(b); box.appendChild(more); draw();
+    return box;
+  }
+
   function group(title, items, tag) {
     if (!items.length) return;
     app.appendChild(el(tag || "h2", title));
@@ -1508,9 +1531,8 @@
     var marks = {};
     r.plant.forEach(function (i) { marks[i.crop.id] = "(지금 심어요)"; });
     r.prep.forEach(function (i) { marks[i.crop.id] = "(밭 준비)"; });
-    group("정보제공 및 관리가능 작물종류", crops.map(function (c) { return { crop: c, mark: marks[c.id] }; }));
-    if (!r.plant.length && !r.prep.length && r.next) app.appendChild(el("p", "지금은 심는 철이 아닙니다. 다음: " +
-      label(r.next.date) + "부터 " + r.next.name + " 밭 준비", "notice"));
+    app.appendChild(el("h2", "정보제공 및 관리가능 작물종류"));
+    app.appendChild(cropList(crops.map(function (c) { return { crop: c, mark: marks[c.id] }; })));
     app.appendChild(el("p", "작물 종류는 여건에 따라 점진적으로 확대할 예정입니다.", "note"));
     myCrops(t.date);
     app.appendChild(el("h2", "내 기록 관리"));
@@ -1859,7 +1881,7 @@
     });
   }
 
-  window.FTT = { classify: classify, load: load, photoGroups: photoGroups, plantStatus: plantStatus, addNote: addNote, emptyNotes: emptyNotes, photoName: photoName, guessStep: guessStep, stepMarks: stepMarks, pastSeasons: pastSeasons, setOutcome: setOutcome, emptySeasons: emptySeasons, startSeason: startSeason, currentSeason: currentSeason, loadSeasons: loadSeasons, loadPlant: loadPlant, ensureSeason: ensureSeason, shrink: shrink, photoDb: photoDb, backupData: backupData, makeBackup: makeBackup, backupDue: backupDue, crc32: crc32, readBackup: readBackup, mergeBackup: mergeBackup, applyMerge: applyMerge, isKakao: isKakao, externalUrl: externalUrl, installGuide: installGuide, introCard: introCard, introKey: introKey, todayBox: todayBox };
+  window.FTT = { classify: classify, load: load, photoGroups: photoGroups, plantStatus: plantStatus, addNote: addNote, emptyNotes: emptyNotes, photoName: photoName, guessStep: guessStep, stepMarks: stepMarks, pastSeasons: pastSeasons, setOutcome: setOutcome, emptySeasons: emptySeasons, startSeason: startSeason, currentSeason: currentSeason, loadSeasons: loadSeasons, loadPlant: loadPlant, ensureSeason: ensureSeason, shrink: shrink, photoDb: photoDb, backupData: backupData, makeBackup: makeBackup, backupDue: backupDue, crc32: crc32, readBackup: readBackup, mergeBackup: mergeBackup, applyMerge: applyMerge, isKakao: isKakao, externalUrl: externalUrl, installGuide: installGuide, introCard: introCard, introKey: introKey, todayBox: todayBox, cropList: cropList };
   app = document.getElementById("app");
   if (app && isKakao(navigator.userAgent)) {
     kakaoGate();
