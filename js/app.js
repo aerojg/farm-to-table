@@ -278,7 +278,10 @@
       var p = season && season.plant && parseDay(season.plant.date) ? season.plant : null;
       var planted = button("이미 심었어요", function () {
         update(function (store, cur) {
-          (cur || startSeason(store, c.name, today)).plant = { v: 1, date: iso(today), method: method, place: "" };
+          // byPlant: 이 단추로 새로 생긴 회차는 [심기 취소하기]로 처음 상태까지 되돌린다
+          var target = cur;
+          if (!target) { target = startSeason(store, c.name, today); target.byPlant = true; }
+          target.plant = { v: 1, date: iso(today), method: method, place: "" };
         }, "저장했습니다");
       }, "wide gap");
       if (!p) past(before, false);
@@ -299,6 +302,15 @@
           card.appendChild(el("h3", s.days));
           card.appendChild(el("p", "심은 날: " + parseDay(p.date).getFullYear() + "년 " + label(parseDay(p.date)) + " · " + (p.method === "씨" ? "씨앗" : p.method)));
           if (s.tip) card.appendChild(el("p", s.tip));
+          if (!confirmBox(card, "unplant", "심었다는 기록을 취소할까요? 글과 사진은 지워지지 않습니다.", "취소합니다", function () {
+            update(function (store, cur) {
+              cur.plant = null;
+              if (cur.byPlant && !hasRecords(c, cur.id) && !photoCount[cur.id]) {
+                store.list = store.list.filter(function (x) { return x !== cur; });
+                store.current = "";
+              }
+            }, "심기를 취소했습니다");
+          })) card.appendChild(button("심기 취소하기 (잘못 눌렀을 때)", ask("unplant"), "wide gap"));
           var lab = el("label", "심은 날 고치기", "field");
           var input = el("input");
           input.type = "date"; input.value = p.date; input.max = iso(today);
@@ -325,9 +337,6 @@
           card.appendChild(row);
           field(card, season, "variety", "품종 (안 적어도 됩니다)", "text");
           field(card, season, "count", "몇 포기 (안 적어도 됩니다)", "number");
-          if (!confirmBox(card, "unplant", "심은 기록을 지울까요?", "지웁니다", function () {
-            update(function (store, cur) { cur.plant = null; }, "지웠습니다");
-          })) card.appendChild(button("심은 기록 지우기", ask("unplant"), "wide gap"));
         }
         var marks = stepMarks(loadNotes(c.id), myPhotos, season.id);
         var done = c.sections.map(function (x) { return x.title.charAt(0); }).filter(function (no) { return marks[no]; });
@@ -1710,7 +1719,7 @@
     app.appendChild(todayBox(c, todayFromAddress().date));
 
     // 내가 남기는 것
-    app.appendChild(el("h2", "내 재배"));
+    app.appendChild(el("h2", "나의 영농 상황"));
     var pick = el("div", "", "grid");
     c.methods.forEach(function (m) {
       var on = m.key === method;
