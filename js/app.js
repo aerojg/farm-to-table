@@ -1402,7 +1402,7 @@
     var box = el("div", "", "install"), say = el("div", "", "notice");
     say.hidden = true; say.setAttribute("role", "status");
     if (installed()) return box;
-    box.appendChild(button("바탕화면에 설치", function () {
+    box.appendChild(button("바탕화면에 앱 설치", function () {
       if (installPrompt) {
         var p = installPrompt; installPrompt = null; // 한 번만 쓸 수 있다
         p.prompt();
