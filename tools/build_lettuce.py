@@ -118,7 +118,7 @@ data = {
         ["모종 심는 때 (농촌진흥청)", "http://www.rda.go.kr/board/board.do?boardId=farmprmninfo&prgId=day_farmprmninfoEntry&currPage=2&dataNo=100000733086&mode=updateCnt"],
         ["밭 준비 (농사로)", "https://www.rda.go.kr/middlePopOpenPopNongsaroDBView.do?no=1511"],
         ["병해충 (농사로)", "http://www.nongsaro.go.kr/portal/ps/psb/psby/vodPlay.ps?mvpNo=572&mvpClipNo=&menuId=PS65512"],
-        ["병해충 (제주특별자치도 자료)", "https://www.agri.jeju.go.kr/files/board/%EC%97%BD%EC%B1%84%EB%A5%9801.pdf"]],
+        ["병해충 (제주특별자치도 자료)", "https://agri.jeju.go.kr/files/board/%EC%97%BD%EC%B1%84%EB%A5%9801.pdf"]],
 }
 with open("data/lettuce.json", "w", encoding="utf-8", newline="\n") as f:
     json.dump(data, f, ensure_ascii=False, indent=1)

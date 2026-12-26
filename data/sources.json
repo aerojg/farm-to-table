@@ -13,16 +13,16 @@
   [
    "손질·보관 (농촌진흥청, 잎채소 공통)",
    "https://www.rda.go.kr/board/board.do?mode=view&prgId=day_farmprmninfoEntry&dataNo=100000805469"
+  ],
+  [
+   "씨 뿌리기 (용인시 농업기술센터)",
+   "https://www.yongin.go.kr/home/atc/cityConsum/cityConsum05/cityConsum05_02/cityConsum05_02_06.jsp"
   ]
  ],
  "chicory": [
   [
    "손질·보관 (농촌진흥청, 잎채소 공통)",
    "https://www.rda.go.kr/board/board.do?mode=view&prgId=day_farmprmninfoEntry&dataNo=100000805469"
-  ],
-  [
-   "수확 (전주시 농업기술센터)",
-   "https://nongup.jeonju.go.kr/sub6/sub6Content.jsp?cate_no=234&cate_noTop=423"
   ]
  ],
  "kale": [
@@ -33,6 +33,10 @@
   [
    "해충 (농사로)",
    "https://www.nongsaro.go.kr/portal/ps/psb/psby/vodPlay.ps?mvpNo=821&mvpClipNo=2"
+  ],
+  [
+   "배추흰나비, 배추 자료 (농사로)",
+   "https://www.nongsaro.go.kr/portal/ps/pss/pssa/hlsctSearchDtl.ps?pageIndex=1&pageSize=10&hlsctCode=H00000458&menuId=PS00202"
   ]
  ],
  "chard": [

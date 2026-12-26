@@ -102,7 +102,7 @@ data = {
     "sources": [
         ["재배 시기와 심기 (농사로)", "https://www.nongsaro.go.kr/portal/ps/psb/psbl/workScheduleDtl.ps?menuId=PS00087&cntntsNo=258609&sKidofcomdtySeCode=210001"],
         ["밭 준비 (농사로)", "https://www.rda.go.kr/middlePopOpenPopNongsaroDBView.do?no=1511"],
-        ["병해충 증상 (제주특별자치도 자료)", "https://www.agri.jeju.go.kr/files/board/%EC%96%91%EC%B1%84%EB%A5%98%EB%B6%84%EC%95%BC01.pdf"],
+        ["병해충 증상 (제주특별자치도 자료)", "https://agri.jeju.go.kr/files/board/%EC%96%91%EC%B1%84%EB%A5%98%EB%B6%84%EC%95%BC01.pdf"],
         ["무름병 (논문)", "https://koreascience.kr/article/JAKO199511920121514.page"]],
 }
 with open("data/chicory.json", "w", encoding="utf-8", newline="\n") as f:
