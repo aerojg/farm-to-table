@@ -60,3 +60,6 @@ button{box-shadow:0 4px 0 #2f6b2f;margin-bottom:4px}
 button.on{box-shadow:0 4px 0 #14330f}
 button:disabled{box-shadow:none}
 .card,.intro ul{background:#e9ede3;border:0;border-radius:6px}
+button.quiet{display:block;width:auto;min-height:56px;margin:18px auto 4px;font-size:17px;font-weight:400;color:#3d4639;background:none;border:0;box-shadow:none;text-decoration:underline}
+.today h2{margin:0 0 8px;padding:0;border:0;font-size:21px}
+.today p{margin:6px 0 0}

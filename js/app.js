@@ -22,7 +22,7 @@
       }).sort(function (a, b) { return a - b; });
       if (!starts.length) { out.other.push({ crop: c }); return; }
       var prepFrom = new Date(starts[0].getFullYear(), starts[0].getMonth(), starts[0].getDate() - PREP_DAYS);
-      if (today >= prepFrom) { out.prep.push({ crop: c }); return; }
+      if (today >= prepFrom) { out.prep.push({ crop: c, start: starts[0] }); return; }
       out.other.push({ crop: c });
       if (!out.next || prepFrom < out.next.date) out.next = { date: prepFrom, name: c.name };
     });
@@ -392,7 +392,7 @@
     var mine = crops.map(function (c) { return { c: c, season: currentSeason(loadSeasons(c)) }; })
       .filter(function (x) { return x.season; });
     if (!mine.length) return;
-    app.appendChild(el("h2", "내가 기르는 작물"));
+    app.appendChild(el("h2", "재배 대상 작물 영농 기록장"));
     mine.forEach(function (x) {
       var p = loadPlant(x.c);
       var s = p ? plantStatus(x.c, p, today) : { days: "심기 전", tip: "" };
@@ -1452,9 +1452,29 @@
     return box;
   }
 
+  // 작물 화면 위쪽: 이 작물만의 오늘 할 일
+  function todayBox(c, today) {
+    var r = classify([c], today), box = el("div", "", "notice today");
+    box.appendChild(el("h2", "지금 해야 할 농사 준비"));
+    function say(head, more) {
+      box.appendChild(el("strong", head));
+      if (more) box.appendChild(el("p", more));
+    }
+    var left = function (d) { return " (" + Math.round((d - today) / 86400000) + "일 남음)"; };
+    if (r.plant.length) say("오늘(" + label(today) + ")은 심는 때입니다.",
+      "심는 방법: " + r.plant[0].methods.join(", "));
+    else if (r.prep.length) say("지금 밭을 준비해요.",
+      "심는 때: " + label(r.prep[0].start) + "부터" + left(r.prep[0].start));
+    else if (r.next) say("오늘(" + label(today) + ")은 심는 철이 아닙니다.",
+      "다음 준비: " + label(r.next.date) + "부터 밭 준비" + left(r.next.date));
+    else say("심는 때는 확인 중입니다.");
+    return box;
+  }
+
   function cropButton(item) {
     var b = el("button", item.crop.name);
     b.type = "button";
+    if (item.mark) b.appendChild(el("small", item.mark));
     if (item.methods) b.appendChild(el("small", item.methods.map(function (m) { return "(" + m + ")"; }).join(" ")));
     b.onclick = function () { location.hash = item.crop.id; };
     return b;
@@ -1484,21 +1504,18 @@
       app.appendChild(el("h2", "날씨"));
       app.appendChild(window.FTTWeather.home(function () { location.hash = "weather"; }));
     }
-    app.appendChild(el("h2", "지금 해야 할 농사 준비"));
-    if (!r.plant.length && !r.prep.length) {
-      var box = el("div", "", "notice");
-      box.appendChild(el("strong", "오늘(" + label(t.date) + ")은 작물을 심는 철이 아닙니다."));
-      if (r.next) box.appendChild(el("p", "다음 준비: " + label(r.next.date) + "부터 " + r.next.name + " 밭 준비 (" +
-        Math.round((r.next.date - t.date) / 86400000) + "일 남음)"));
-      app.appendChild(box);
-    }
-    group("지금 심어요", r.plant, "h3");
-    group("지금 밭을 준비해요", r.prep, "h3");
+    // 모든 작물을 한곳에 두고, 때가 된 작물에는 단추 아래에 표시한다
+    var marks = {};
+    r.plant.forEach(function (i) { marks[i.crop.id] = "(지금 심어요)"; });
+    r.prep.forEach(function (i) { marks[i.crop.id] = "(밭 준비)"; });
+    group("정보제공 및 관리가능 작물종류", crops.map(function (c) { return { crop: c, mark: marks[c.id] }; }));
+    if (!r.plant.length && !r.prep.length && r.next) app.appendChild(el("p", "지금은 심는 철이 아닙니다. 다음: " +
+      label(r.next.date) + "부터 " + r.next.name + " 밭 준비", "notice"));
+    app.appendChild(el("p", "작물 종류는 여건에 따라 점진적으로 확대할 예정입니다.", "note"));
     myCrops(t.date);
-    group("그 밖의 작물", r.other);
-    app.appendChild(el("h2", "내 기록 지키기"));
+    app.appendChild(el("h2", "내 기록 관리"));
     app.appendChild(backupCard(t.date));
-    app.appendChild(button("앱 소개 다시 보기", function () { location.hash = "intro"; }, "wide gap"));
+    app.appendChild(button("앱 소개 다시 보기", function () { location.hash = "intro"; }, "quiet"));
     app.appendChild(el("p", "그림과 앱 아이콘은 AI(Claude)로 만들었습니다.", "note"));
     app.appendChild(el("p", "Copyright (c) 2026 aerojg. All rights reserved.", "note"));
   }
@@ -1648,6 +1665,7 @@
     method = method || savedMethod(c);
     app.appendChild(backButton());
     app.appendChild(el("h1", c.name));
+    app.appendChild(todayBox(c, todayFromAddress().date));
     var pick = el("div", "", "grid");
     c.methods.forEach(function (m) {
       var on = m.key === method;
@@ -1841,7 +1859,7 @@
     });
   }
 
-  window.FTT = { classify: classify, load: load, photoGroups: photoGroups, plantStatus: plantStatus, addNote: addNote, emptyNotes: emptyNotes, photoName: photoName, guessStep: guessStep, stepMarks: stepMarks, pastSeasons: pastSeasons, setOutcome: setOutcome, emptySeasons: emptySeasons, startSeason: startSeason, currentSeason: currentSeason, loadSeasons: loadSeasons, loadPlant: loadPlant, ensureSeason: ensureSeason, shrink: shrink, photoDb: photoDb, backupData: backupData, makeBackup: makeBackup, backupDue: backupDue, crc32: crc32, readBackup: readBackup, mergeBackup: mergeBackup, applyMerge: applyMerge, isKakao: isKakao, externalUrl: externalUrl, installGuide: installGuide, introCard: introCard, introKey: introKey };
+  window.FTT = { classify: classify, load: load, photoGroups: photoGroups, plantStatus: plantStatus, addNote: addNote, emptyNotes: emptyNotes, photoName: photoName, guessStep: guessStep, stepMarks: stepMarks, pastSeasons: pastSeasons, setOutcome: setOutcome, emptySeasons: emptySeasons, startSeason: startSeason, currentSeason: currentSeason, loadSeasons: loadSeasons, loadPlant: loadPlant, ensureSeason: ensureSeason, shrink: shrink, photoDb: photoDb, backupData: backupData, makeBackup: makeBackup, backupDue: backupDue, crc32: crc32, readBackup: readBackup, mergeBackup: mergeBackup, applyMerge: applyMerge, isKakao: isKakao, externalUrl: externalUrl, installGuide: installGuide, introCard: introCard, introKey: introKey, todayBox: todayBox };
   app = document.getElementById("app");
   if (app && isKakao(navigator.userAgent)) {
     kakaoGate();

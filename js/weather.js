@@ -70,6 +70,9 @@
   }
 
   function alertList(box, alerts) {
+    var card = el("div", "", "card");
+    box.appendChild(card);
+    box = card;
     box.appendChild(el("h3", "이번 주 농사 주의"));
     if (!alerts.length) {
       box.appendChild(el("p", "서리·더위·많은 비·강한 바람 주의에 해당하는 날은 없습니다."));
@@ -84,20 +87,18 @@
   }
 
   function onlyHere(box) {
-    var p = el("p");
-    p.appendChild(el("strong", "지금은 충주시 날씨만 보여 드립니다. 다른 지역은 준비 중입니다."));
-    box.appendChild(p);
+    box.appendChild(el("p", "지금은 충주시 날씨만 보여 드립니다. 다른 지역은 준비 중입니다.", "note"));
   }
 
   function fillHome(box, data, now, openWeek) {
     var r = read(data, now);
     box.textContent = "";
-    onlyHere(box);
-    if (r.stale) { missing(box, data); return; }
+    if (r.stale) { missing(box, data); onlyHere(box); return; }
     var first = r.days[0], card = el("div", "", "card");
     card.appendChild(el("strong", (first.date === iso(now) ? "오늘 " : "") + label(first.date)));
     card.appendChild(el("p", line(first), "mark-line"));
     box.appendChild(card);
+    onlyHere(box);
     alertList(box, r.alerts);
     var b = el("button", "1주일 날씨 보기");
     b.type = "button"; b.onclick = openWeek;
@@ -108,14 +109,14 @@
   function fillWeek(box, data, now) {
     var r = read(data, now);
     box.textContent = "";
-    onlyHere(box);
-    if (r.stale) { missing(box, data); return; }
+    if (r.stale) { missing(box, data); onlyHere(box); return; }
     r.days.forEach(function (d) {
       var card = el("div", "", "card");
       card.appendChild(el("strong", (d.date === iso(now) ? "오늘 " : "") + label(d.date)));
       card.appendChild(el("p", line(d), "mark-line"));
       box.appendChild(card);
     });
+    onlyHere(box);
     alertList(box, r.alerts);
     box.appendChild(el("p", "많은 비와 강한 바람 주의는 가까운 며칠만 알립니다. 먼 날 예보에는 강수량과 바람이 없습니다.", "note"));
     footer(box, data);
