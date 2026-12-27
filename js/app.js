@@ -667,29 +667,19 @@
     return box;
   }
 
-  function myCrops(today) {
+  // 첫 화면의 내 작물. 누르면 작물 화면으로 간다. 보여 준 작물 이름(id)을 돌려준다
+  function myCrops(today, box) {
     var mine = crops.map(function (c) { return { c: c, season: currentSeason(loadSeasons(c)) }; })
       .filter(function (x) { return x.season; });
-    app.appendChild(el("h2", "재배 선택작물 영농기록부"));
-    if (!mine.length) {
-      app.appendChild(el("p", "위에서 작물을 눌러 단계를 고르고 안내에 따라 기록하면 여기에 나타납니다."));
-      // 남긴 글이나 사진이 있을 때만 지난 기록 안내를 낸다
-      var hint = el("p", "지난 기록은 위에서 작물을 누른 뒤 [내 기록 보기]에서 볼 수 있습니다.");
-      hint.hidden = !crops.some(function (c) { var notes = loadNotes(c.id); return notes && notes.list.length; });
-      app.appendChild(hint);
-      if (hint.hidden) crops.forEach(function (c) {
-        photoList(c.id).then(function (found) { if (found.length) hint.hidden = false; }, function () {});
-      });
-      return;
-    }
+    box.appendChild(el("h2", "지금 키우는 작물"));
+    if (!mine.length) box.appendChild(el("p", "아직 키우는 작물이 없습니다. 아래에서 작물을 눌러 지금 상황을 고르면 여기에 나타납니다."));
     mine.forEach(function (x) {
       var s = stageLine(x.c, x.season, today);
-      var b = button(x.c.name + " · " + s.days, function () { go("#" + x.c.id + "/notes"); }, "wide mine");
+      var b = button(x.c.name + " · " + s.days, function () { location.hash = x.c.id; }, "wide mine");
       if (s.tip) b.appendChild(el("small", s.tip));
-      b.appendChild(el("small", "눌러서 내 기록 보기"));
-      app.appendChild(b);
-      app.appendChild(guideCard(x.c, x.season, today, null, "ftt.guide.fold." + x.c.id));
+      box.appendChild(b);
     });
+    return mine.map(function (x) { return x.c.id; });
   }
 
   // ── 내 기록: 글. 이 기기에만 저장하고, 저장한 원본 글은 고치지 않는다 ──
@@ -1456,10 +1446,12 @@
       care.length = 0; pest.length = 0; tell("");
       extra.textContent = "";
       if (step === "④") {
-        extra.appendChild(el("h3", "무엇의 사진입니까 (안 골라도 됩니다)"));
+        extra.appendChild(el("h3", "무엇의 사진입니까"));
+        extra.appendChild(el("p", "안 골라도 됩니다", "note"));
         extra.appendChild(chips(c.careItems || [], care, false));
       } else if (step === "⑥") {
-        extra.appendChild(el("h3", "어느 병해충입니까 (안 골라도 됩니다)"));
+        extra.appendChild(el("h3", "어느 병해충입니까"));
+        extra.appendChild(el("p", "안 골라도 됩니다", "note"));
         extra.appendChild(chips(c.pests.map(function (p) { return p.name; }).concat("잘 모름"), pest, true));
       }
       hint(step);
@@ -1498,12 +1490,12 @@
         });
       };
       view.appendChild(input);
-      return button(camera ? "사진 찍기" : "앨범에서 고르기", function () { input.click(); });
+      return button(camera ? "사진 찍기" : "앨범 사진", function () { input.click(); });
     }
     var row = el("div", "", "grid");
     row.appendChild(chooser(true)); row.appendChild(chooser(false));
     view.appendChild(row);
-    view.appendChild(el("p", "여기서 찍은 사진은 [저장]을 누르면 앱에 저장됩니다. 폰 앨범에는 안 남을 수 있습니다.", "notice"));
+    view.appendChild(el("p", "[저장]을 눌러야 남습니다. 폰 앨범에는 안 남을 수 있습니다.", "note"));
     view.appendChild(shown);
 
     var lab = el("label", "한 줄 설명 (안 써도 됩니다)", "field");
@@ -2090,24 +2082,42 @@
     top.appendChild(el("p", REGION.name + " 기준입니다", "region"));
     top.appendChild(el("p", (t.test ? "시험 날짜: " : "오늘: ") + t.date.getFullYear() + "년 " + label(t.date), "note"));
     app.appendChild(top);
-    app.appendChild(installCard());
+    // 덩어리마다 연한 바탕색으로 구분한다
+    function zone(name) { var z = el("section", "", "block " + name); app.appendChild(z); return z; }
     if (window.FTTWeather) {
-      app.appendChild(el("h2", "날씨"));
-      app.appendChild(window.FTTWeather.home(function () { location.hash = "weather"; }));
+      var sky = zone("weather");
+      sky.appendChild(el("h2", "날씨"));
+      sky.appendChild(window.FTTWeather.home());
     }
-    // 모든 작물을 한곳에 두고, 때가 된 작물에는 단추 아래에 표시한다
+    // 백업 알림은 때가 됐을 때만 보인다
+    if (backupDue(lastBackup(), firstDay(), t.date))
+      app.appendChild(button("💾 백업할 때가 됐습니다", function () { location.hash = "backup"; }, "wide gap due"));
+    var growing = zone("growing");
+    var mine = myCrops(t.date, growing);
+    // 내 작물은 위에 있으므로 전체 작물에서는 뺀다
     var marks = {};
     r.plant.forEach(function (i) { marks[i.crop.id] = "(지금 심어요)"; });
     r.prep.forEach(function (i) { marks[i.crop.id] = "(밭 준비)"; });
-    app.appendChild(el("h2", "정보제공 및 관리가능 작물종류", "long"));
-    app.appendChild(cropList(crops.map(function (c) { return { crop: c, mark: marks[c.id] }; })));
-    app.appendChild(el("p", "작물 종류는 여건에 따라 점진적으로 확대할 예정입니다.", "note"));
-    myCrops(t.date);
-    app.appendChild(el("h2", "내 기록 관리"));
-    app.appendChild(backupCard(t.date));
-    app.appendChild(button("앱 소개 다시 보기", function () { location.hash = "intro"; }, "quiet"));
-    app.appendChild(el("p", "그림과 앱 아이콘은 AI(Claude)로 만들었습니다.", "note"));
-    app.appendChild(el("p", "Copyright (c) 2026 aerojg. All rights reserved.", "note"));
+    var choose = zone("choose");
+    choose.appendChild(el("h2", "새로 키울 작물 고르기"));
+    choose.appendChild(cropList(crops.filter(function (c) { return mine.indexOf(c.id) < 0; })
+      .map(function (c) { return { crop: c, mark: marks[c.id] }; })));
+    choose.appendChild(el("p", "작물 종류는 점차 늘려 갑니다.", "note"));
+    app.appendChild(installCard());
+    var tools = zone("tools");
+    tools.appendChild(button("기록 백업·가져오기", function () { location.hash = "backup"; }, "wide gap"));
+    tools.appendChild(button("앱 소개 다시 보기", function () { location.hash = "intro"; }, "quiet"));
+    var about = zone("about");
+    about.appendChild(el("p", "Copyright (c) 2026 aerojg. All rights reserved.", "note"));
+  }
+
+  // M 기록 백업. 아래 [처음으로]는 스크롤해도 보인다
+  function backupScreen() {
+    app.appendChild(el("h1", "기록 백업"));
+    app.appendChild(backupCard(todayFromAddress().date));
+    var bar = el("nav", "", "bottombar");
+    bar.appendChild(button("처음으로", function () { location.hash = ""; }));
+    app.appendChild(bar);
   }
 
   function link(name, url) {
@@ -2424,26 +2434,18 @@
     });
   }
 
-  function weatherScreen() {
-    app.appendChild(button("← 처음으로", function () { location.hash = ""; }));
-    app.appendChild(el("h1", "1주일 날씨"));
-    app.appendChild(el("p", REGION.name + " 기준입니다", "region"));
-    app.appendChild(window.FTTWeather.week());
-    app.appendChild(button("← 처음으로", function () { location.hash = ""; }, "gap"));
-  }
-
   function render() {
     var part = location.hash.slice(1).split("/");
     var c = crops.filter(function (x) { return x.id === part[0]; })[0];
     var over = !!c && ["photos", "photo", "notes", "note", "write", "photoadd", "voiceadd"].indexOf(part[1]) >= 0;
-    var week = !c && part[0] === "weather" && !!window.FTTWeather;
+    var backup = !c && part[0] === "backup";
     var intro = part[0] === "intro" || (!part[0] && !introSeen());
-    var key = c ? c.id : week ? "weather" : intro ? "intro" : "";
+    var key = c ? c.id : backup ? "backup" : intro ? "intro" : "";
 
     // 작물 화면은 한 번 만든 것을 그대로 두어, 펼친 칸과 읽던 자리가 남게 한다
     if (!c || shown !== key) {
       app.textContent = "";
-      if (c) cropScreen(c); else if (week) weatherScreen();
+      if (c) cropScreen(c); else if (backup) backupScreen();
       else if (intro) app.appendChild(introCard(crops.length, endIntro));
       else home();
       shown = key; readingAt = 0;

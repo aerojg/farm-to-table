@@ -159,3 +159,19 @@ p.period{margin:4px 0}
 button.rec-text,button.sub.rec-text{background:#dfeecb;border-color:#2f6b2f;color:#14330f;box-shadow:0 4px 0 #2f6b2f}
 button.rec-photo,button.sub.rec-photo{background:#d6e9f7;border-color:#24618f;color:#0f2c45;box-shadow:0 4px 0 #24618f}
 button.rec-voice,button.sub.rec-voice{background:#ebe0f6;border-color:#6b4a8f;color:#2f1c47;box-shadow:0 4px 0 #6b4a8f}
+
+/* 화면 아래에 고정한 이동 단추 */
+.bottombar{position:fixed;left:0;right:0;bottom:0;background:#fbf8f0;border-top:2px solid #b9c4b0;padding:8px 14px 10px;display:flex;gap:10px;z-index:20}
+.bottombar button{margin:0 0 4px}
+main:has(.bottombar){padding-bottom:110px}
+button.due{background:#fbe3cc;border-color:#b35c00;box-shadow:0 4px 0 #b35c00}
+
+/* 첫 화면 덩어리 구분 */
+.block{border-radius:16px;padding:8px 10px 10px;margin:14px 0}
+.block>h2,.block>div>h2{margin-top:4px}
+.block.weather{background:#eef6fb}
+.block.growing{background:#e4f0d8}
+.block.choose{background:#f6eddc}
+.block.tools{background:#ecebe8}
+.block.about{background:#f3f2ee}
+.block.tools button.gap{margin-top:4px}
