@@ -1122,7 +1122,19 @@
     again.appendChild(two);
     var stop = button("■ 녹음 마치기", function () { finish(); }, "wide gap on");
     stop.hidden = true;
-    view.appendChild(say); view.appendChild(shown); view.appendChild(start); view.appendChild(again); view.appendChild(stop);
+    // 마이크가 막혔을 때만 보이는 켜는 방법
+    var help = el("div"), how = el("div", "", "card");
+    var howButton = button("마이크 켜는 방법 보기", function () { showHow(how.hidden); }, "wide");
+    function showHow(open) { how.hidden = !open; howButton.textContent = open ? "방법 닫기" : "마이크 켜는 방법 보기"; }
+    [["h3", "휴대폰 (크롬 기준)"],
+     ["p", "① 폰 설정 → 애플리케이션 → Chrome → 권한 → 마이크 → [앱 사용 중에만 허용]"],
+     ["p", "② 크롬 앱 → 오른쪽 위 ⋮ → 설정 → 사이트 설정 → 마이크 → 차단됨에 이 앱 주소가 있으면 [허용]"],
+     ["p", "③ 이 앱을 완전히 닫고 다시 열어 [녹음하기]를 누릅니다."],
+     ["h3", "컴퓨터 (크롬)"],
+     ["p", "주소창 왼쪽 표시 → 마이크 [허용] → 새로 고침"]].forEach(function (x) { how.appendChild(el(x[0], x[1])); });
+    how.hidden = true; help.hidden = true;
+    help.appendChild(howButton); help.appendChild(how);
+    view.appendChild(say); view.appendChild(help); view.appendChild(shown); view.appendChild(start); view.appendChild(again); view.appendChild(stop);
 
     function off() {
       clearInterval(timer);
@@ -1140,6 +1152,7 @@
       }
       tell(""); asking = true;
       // 안내는 누른 단추 바로 위에 낸다. 화면 맨 아래에 내면 보이지 않는다
+      help.hidden = true; showHow(false);
       say.textContent = "마이크를 켜는 중입니다. 허락을 묻는 창이 뜨면 [허용]을 누르세요.";
       navigator.mediaDevices.getUserMedia({ audio: true }).then(function (got) {
         asking = false;
@@ -1176,6 +1189,7 @@
         say.textContent = e && e.name === "NotFoundError"
           ? "마이크를 찾지 못했습니다. 마이크가 연결되어 있는지 확인해 주세요."
           : "마이크를 쓸 수 없습니다. 마이크 사용을 [허용]한 뒤 다시 눌러 주세요.";
+        help.hidden = !!(e && e.name === "NotFoundError");
       });
     }
 
