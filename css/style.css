@@ -145,3 +145,8 @@ button.sub:disabled{box-shadow:none}
 /* 재배시작·재배마침은 붙여서, 어림 안내는 작은 글씨 */
 p.period{margin:4px 0}
 .field .hint{display:block;font-size:17px;font-weight:400;color:#3d4639}
+/* 소제목 바로 아래 첫 단추는 간격을 다른 묶음과 같게 */
+.group>h3:first-child+button{margin-top:0}
+.notice[role=status]{white-space:pre-line}
+/* 묻는 칸의 [다음]은 [확인]처럼 진하게 */
+.ask button.ok{background:#2f6b2f;color:#fff;box-shadow:0 4px 0 #14330f}

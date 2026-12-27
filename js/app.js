@@ -418,7 +418,7 @@
       if (stage === "done") {
         form.appendChild(el("p", "이 재배를 마칠까요? 아래는 안 적어도 됩니다."));
         var read = outcomeForm(form, season || {});
-        two.appendChild(button("다음", function () { info.outcome = read(); choose("done", info); }));
+        two.appendChild(button("다음", function () { info.outcome = read(); choose("done", info); }, "ok"));
       } else {
         var old = season && (season.plant || season.oldPlant);
         var lab = el("label", stage === "planted" ? "언제 심었나요?" : "언제 심었나요? (모르면 비워 두세요)", "field");
@@ -444,7 +444,7 @@
           }
           info.date = input.value;
           choose(stage, info);
-        }));
+        }, "ok"));
       }
       two.appendChild(stop);
       form.appendChild(two);
@@ -497,7 +497,7 @@
     }
     function cancelStage() {
       chosen = false;
-      update(function (store) { clearStage(store, records); }, "선택을 취소했습니다");
+      update(function (store) { clearStage(store, records); }, "선택을 취소했습니다.\n다시 골라 주세요.");
     }
     // 고른 뒤에 보이는 칸: 안내 말, 오른쪽에 [확인] [선택 취소]
     function chosenBox(store) {
@@ -522,7 +522,7 @@
           chosen = false; message = ""; paint();
         }, "ok"));
         row.appendChild(button("선택 취소", function () {
-          if (pending) { pending = null; typed = null; message = "선택을 취소했습니다"; paint(); return; }
+          if (pending) { pending = null; typed = null; message = "선택을 취소했습니다.\n다시 골라 주세요."; paint(); return; }
           if (wouldLose(store)) { asking = "clear"; paint(); } else cancelStage();
         }));
         note.appendChild(row);
