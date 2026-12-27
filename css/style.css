@@ -6,6 +6,8 @@ h1{font-size:28px;margin:8px 0;color:#1f4a1f}
 h2{font-size:23px;margin:26px 0 10px;padding-left:10px;border-left:8px solid #2f6b2f;color:#1f4a1f}
 .region,.note{margin:4px 0}
 .notice{background:#fbe3cc;border:2px solid #8a4b12;border-radius:12px;padding:12px 14px;margin:14px 0}
+/* 잘 됐다는 알림은 주의(살구색)와 구별해 기록 색(연녹색)으로 */
+.notice.ok{background:#e6ead9;border-color:#2f6b2f}
 .grid{display:grid;grid-template-columns:1fr 1fr;gap:10px}
 button{min-height:64px;width:100%;font:inherit;font-weight:700;color:#14330f;background:#fff;border:3px solid #2f6b2f;border-radius:14px;padding:8px;cursor:pointer}
 button small{display:block;font-size:17px;font-weight:400}
@@ -34,6 +36,9 @@ button:disabled{opacity:.45;border-style:dashed}
 [hidden]{display:none !important}
 .plant{margin:12px 0}
 .grid.three{grid-template-columns:1fr 1fr 1fr}
+/* 셋 중 고르는 단추는 좌우 여백을 줄여 한 줄로, 고르는 질문은 다른 질문처럼 굵게 */
+.grid.three button{padding-left:2px;padding-right:2px}
+p.askq{margin:12px 0 6px;font-weight:700}
 .field{display:block;margin:12px 0;font-weight:700}
 .field input{display:block;box-sizing:border-box;width:100%;min-height:56px;margin-top:6px;font:inherit;padding:8px;border:3px solid #2f6b2f;border-radius:14px;background:#fff;color:inherit}
 button.gap{margin-top:14px}
@@ -150,3 +155,7 @@ p.period{margin:4px 0}
 .notice[role=status]{white-space:pre-line}
 /* 묻는 칸의 [다음]은 [확인]처럼 진하게 */
 .ask button.ok{background:#2f6b2f;color:#fff;box-shadow:0 4px 0 #14330f}
+/* 기록 남기는 방법 색: 글 연녹색, 사진 하늘색, 음성 연보라색 */
+button.rec-text,button.sub.rec-text{background:#dfeecb;border-color:#2f6b2f;color:#14330f;box-shadow:0 4px 0 #2f6b2f}
+button.rec-photo,button.sub.rec-photo{background:#d6e9f7;border-color:#24618f;color:#0f2c45;box-shadow:0 4px 0 #24618f}
+button.rec-voice,button.sub.rec-voice{background:#ebe0f6;border-color:#6b4a8f;color:#2f1c47;box-shadow:0 4px 0 #6b4a8f}

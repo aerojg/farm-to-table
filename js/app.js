@@ -858,18 +858,18 @@
       f.setAttribute("aria-expanded", String(!folded()));
       card.appendChild(f);
       if (folded()) return;
-      function part(title, lines, name, act, done) {
+      function part(title, lines, name, act, done, color) {
         var box = el("div", "", "how");
         box.appendChild(el("h4", (done ? "✓ " : "") + title));
         lines.forEach(function (t) { box.appendChild(el("p", t)); });
-        var b = button(name, act, "sub");
+        var b = button(name, act, color ? "sub " + color : "sub");
         box.appendChild(b); card.appendChild(box);
         return b;
       }
       function open(where) { return function () { pin(step); pre = { crop: c.id, step: step }; go("#" + c.id + where); }; }
-      part("✏ 글", [step === "④" ? "한 일을 고릅니다. 글은 안 써도 됩니다." : "한 일과 느낀 점을 적습니다."], "글 쓰기", open("/write"), m.text);
-      part("🎤 음성", ["하고 싶은 말을 1분까지 녹음합니다."], "녹음하기", open("/voiceadd"), m.voice);
-      part("📷 사진", [GUIDE[step][0]], "사진 넣기", open("/photoadd"), m.photo);
+      part("✏ 글", [step === "④" ? "한 일을 고릅니다. 글은 안 써도 됩니다." : "한 일과 느낀 점을 적습니다."], "글 쓰기", open("/write"), m.text, "rec-text");
+      part("🎤 음성", ["하고 싶은 말을 1분까지 녹음합니다."], "녹음하기", open("/voiceadd"), m.voice, "rec-voice");
+      part("📷 사진", [GUIDE[step][0]], "사진 넣기", open("/photoadd"), m.photo, "rec-photo");
       var video = part("🎬 10초 영상", [GUIDE[step][1] + "을 폰 카메라로 찍습니다.", "영상은 앱에 담기지 않고 표시만 남습니다."], m.video ? "✓ 영상 찍음" : "영상 찍었어요", function () {
         pin(step);
         var store = loadNotes(c.id);
@@ -906,8 +906,9 @@
   }
 
   // 이미 골라진 채 들어오면 "② 밭 준비 [바꾸기]" 한 줄만 보인다. row 를 화면에 붙인 뒤에 부른다.
-  function foldPicker(row, name) {
-    if (!name()) return function () {};
+  function foldPicker(row, name, later) {
+    // later: 아직 안 골랐어도 나중에 고르면 접는다
+    if (!later && !name()) return function () {};
     var line = el("div", "", "foldhead picked"), text = el("strong");
     line.appendChild(text);
     line.appendChild(button("바꾸기", function () { line.hidden = true; row.hidden = false; }, "small"));
@@ -926,7 +927,7 @@
     var differ = !!stepTitle(c, from);
     var key = differ ? c.id + ".differ." + from : c.id;
     view.appendChild(button(backLabel(), function () { close(c.id); }));
-    view.appendChild(el("h1", c.name + " 글 쓰기"));
+    view.appendChild(el("h1", c.name + (differ ? " 다른 점 적기" : " 글 쓰기")));
     var differBox = el("div"), shownFor = "";
     if (differ) view.appendChild(differBox);
     var saved = draft(key) || {};
@@ -952,7 +953,7 @@
       });
       row.appendChild(b);
     });
-    function markAll() { marks.forEach(function (m) { m(); }); careBox.hidden = step !== "④"; labelText(); ask(); hint(step); about(); }
+    function markAll() { marks.forEach(function (m) { m(); }); careBox.hidden = step !== "④"; labelText(); ask(); about(); gate(); }
     // [✏ 다른 점 적기]로 들어왔을 때: 지금 고른 단계의 이름을 넣고, 그 단계의 안내를 여기서 다시 볼 수 있게 한다
     function about() {
       if (!differ || shownFor === step) return;
@@ -960,26 +961,23 @@
       var sec = c.sections.filter(function (x) { return x.title.charAt(0) === step; })[0];
       var name = stepTitle(c, step).replace(" (중부지방)", "");
       differBox.textContent = "";
-      differBox.appendChild(el("p", "[" + name + "]에 적힌 안내와 내 밭에서 겪은 것이 어떻게 달랐는지 적어 주세요. 이 글은 이 폰에만 저장됩니다.", "notice"));
+      differBox.appendChild(el("p", "안내와 내 밭이 어떻게 달랐는지 적어 주세요.", "notice"));
+      differBox.appendChild(el("p", "이 글은 이 폰에만 저장됩니다.", "note"));
       differBox.appendChild(fold(name + " 안내 보기", function (body) {
         var method = savedMethod(c);
         sec.blocks.forEach(function (x) { block(body, c, x, method); });
       }));
     }
-    var labelText = function () {}, ask = function () {};
-    var first = el("p", "", "notice first");
-    var hint = firstHint(c, first);
+    var labelText = function () {}, ask = function () {}, gate = function () {};
     markAll();
     view.appendChild(row);
-    var refold = foldPicker(row, function () { return step ? pickName(c, step) : ""; });
-    view.appendChild(first);
+    var refold = foldPicker(row, function () { return step ? pickName(c, step) : ""; }, true);
     // ④ 돌보기를 고르면 한 일을 고른다. 여러 개 고를 수 있고 글은 안 써도 된다.
     careBox.appendChild(el("h3", "무엇을 했습니까"));
     var how = el("div", "", "notice");
     var steps = el("ul");
-    ["한 일을 누르면 ✓ 표시가 됩니다. 여러 개 골라도 됩니다.",
-     "글은 안 써도 됩니다. 고른 뒤 [저장]만 눌러도 됩니다.",
-     "병이나 벌레는 위에서 [⑥ 병해충]을 골라 주세요."].forEach(function (t) { steps.appendChild(el("li", t)); });
+    // 단계를 고르면 고르는 단추가 접히므로, 화면에 있는 단추 이름으로 안내한다
+    ["여러 개 골라도 됩니다.", "병·벌레는 [바꾸기]에서 ⑥을 고르세요."].forEach(function (t) { steps.appendChild(el("li", t)); });
     how.appendChild(steps);
     careBox.appendChild(how);
     var careRow = el("div", "", "grid");
@@ -1001,6 +999,9 @@
     view.appendChild(careBox);
     var askBox = el("div");
     view.appendChild(askBox);
+    // 단계를 고르기 전에는 글 칸과 [저장]을 두지 않는다
+    var need = el("p", "단계를 고르면 적는 칸이 나옵니다.", "note");
+    view.appendChild(need);
     var textHead = el("h2");
     view.appendChild(textHead);
     var lab = el("label", "", "field");
@@ -1011,7 +1012,7 @@
     area.oninput = keep;
     lab.appendChild(area); view.appendChild(lab);
     labelText = function () {
-      labText.textContent = step === "④" ? "글 (안 써도 됩니다)" : step ? "글 (질문에 답했으면 안 써도 됩니다)" : "글";
+      labText.textContent = step === "④" ? "글 (안 써도 됩니다)" : "글 (질문에 답했으면 안 써도 됩니다)";
     };
     labelText();
     function line(parent, text, value, hintText, changed) {
@@ -1022,15 +1023,16 @@
     }
     ask = function () {
       askBox.textContent = "";
-      textHead.textContent = step ? "3. 더 쓰고 싶은 말" : "2. 기록";
+      textHead.textContent = "3. 더 쓰고 싶은 말";
       if (!step) return;
       var mine = ans[step] || (ans[step] = {});
-      askBox.appendChild(el("h2", "2. 짧은 질문 (안 적어도 됩니다)"));
+      askBox.appendChild(el("h2", "2. 짧은 질문"));
+      askBox.appendChild(el("p", "안 적어도 됩니다", "note"));
       QUESTIONS[step].forEach(function (q) {
         function put(v) { if (v) mine[q[0]] = v; else delete mine[q[0]]; }
         if (Array.isArray(q[2])) {
           var picked = mine[q[0]] ? [mine[q[0]]] : [];
-          askBox.appendChild(el("p", q[1]));
+          askBox.appendChild(el("p", q[1], "askq"));
           var choices = chips(q[2], picked, true, function () { put(picked[0]); keep(); warn.hidden = true; });
           choices.className = q[2].length === 3 ? "grid three" : "grid";
           askBox.appendChild(choices);
@@ -1042,7 +1044,7 @@
     var warn = el("p", "", "notice");
     warn.hidden = true; warn.setAttribute("role", "alert");
     function tell(t) { warn.textContent = t; warn.hidden = false; }
-    view.appendChild(button("저장", function () {
+    var save = button("저장", function () {
       var text = area.value.trim();
       if (!step) { tell("어느 단계인지 먼저 골라 주세요."); return; }
       var picked = step === "④" ? (c.careItems || []).filter(function (x) { return care.indexOf(x) >= 0; }) : [];
@@ -1062,8 +1064,11 @@
       flash = "저장했습니다";
       if (fromNotes) history.back();
       else { history.replaceState(history.state, "", "#" + c.id + "/notes"); render(); }
-    }, "wide gap"));
+    }, "wide gap");
+    view.appendChild(save);
     view.appendChild(warn);
+    gate = function () { need.hidden = !!step; textHead.hidden = lab.hidden = save.hidden = !step; };
+    gate();
   }
 
   var urls = []; // 목록에 띄운 사진 주소. 화면을 바꿀 때 돌려준다
@@ -1086,7 +1091,7 @@
     view.appendChild(button(history.state && history.state.home ? "← 처음으로" : "← 작물로", function () { close(c.id); }));
     view.appendChild(el("h1", c.name + " 영농기록"));
     if (flash) {
-      var good = el("p", flash, "notice"); good.setAttribute("role", "status");
+      var good = el("p", "✓ " + flash, "notice ok"); good.setAttribute("role", "status");
       view.appendChild(good); flash = "";
     }
     var season = currentSeason(loadSeasons(c));
@@ -1104,9 +1109,12 @@
         return a.date !== b.date ? (a.date < b.date ? 1 : -1) : (b.made || 0) - (a.made || 0);
       });
       if (all.length) {
-        list.appendChild(el("h2", "지난 기록 " + all.length + "건"));
+        list.appendChild(el("h2", "지난 기록 보기 (총 " + all.length + "건)", "long"));
         all.forEach(function (n) {
           var kind = n.kind === "audio" ? "음성" : n.blob ? "사진" : n.video && !n.text ? "영상 표시" : "글";
+          // 글 기록은 '글' 대신 무엇을 남겼는지 보인다: 다른 점, 또는 ④에서 한 일
+          if (kind === "글" && n.differ) kind = "다른 점";
+          else if (kind === "글" && n.care && n.care.length) kind = n.care[0] + (n.care.length > 1 ? " 외 " + (n.care.length - 1) : "");
           var title = stepTitle(c, n.step).split(" (")[0];
           var b = button(dayName(n), function () { go("#" + c.id + "/note/" + encodeURIComponent(n.id)); }, "wide gap record");
           b.appendChild(el("small", (title ? title + " · " : "") + kind));
@@ -1117,14 +1125,17 @@
           : "아직 " + c.name + " 기록이 없습니다."));
       }
       if (s) {
-        var two = el("div", "", "grid gap");
-        two.appendChild(button("글 쓰기", function () { go("#" + c.id + "/write"); }));
-        two.appendChild(button("사진 넣기", function () { go("#" + c.id + "/photoadd"); }));
+        list.appendChild(el("h2", "기록 추가하기"));
+        // 남기는 방법 세 단추는 한 줄에, 방법마다 다른 색 (작물 화면의 같은 단추와 같은 색)
+        var two = el("div", "", "grid three gap");
+        two.appendChild(button("글 쓰기", function () { go("#" + c.id + "/write"); }, "rec-text"));
+        two.appendChild(button("사진 넣기", function () { go("#" + c.id + "/photoadd"); }, "rec-photo"));
+        two.appendChild(button("음성 녹음", function () { go("#" + c.id + "/voiceadd"); }, "rec-voice"));
         list.appendChild(two);
-        list.appendChild(button("음성 녹음", function () { go("#" + c.id + "/voiceadd"); }, "wide gap"));
+        list.appendChild(el("p", "기록은 이 기기의 이 브라우저에만 저장됩니다.", "note"));
       }
-      list.appendChild(button(c.name + " 재배 안내 보기", function () { go("#" + c.id); }, "wide gap"));
-      if (s) list.appendChild(el("p", "기록은 이 기기의 이 브라우저에만 저장됩니다.", "note"));
+      list.appendChild(el("hr", "", "divide")); // 다른 화면으로 가는 단추는 기록 추가와 떼어 놓는다
+      list.appendChild(button(c.name + " 재배 영농정보 보기", function () { go("#" + c.id); }, "wide gap"));
     }
 
     paint();
@@ -2300,7 +2311,7 @@
     app.appendChild(mineBtn);
 
     // 보고 배우는 것
-    app.appendChild(el("h2", "텃밭에서 밥상까지 참고정보"));
+    app.appendChild(el("h2", "영농정보(텃밭에서 밥상까지)", "long"));
     var groups = photoGroups(c, method);
     c.sections.forEach(function (s) {
       var g = groups.filter(function (x) { return x.title === s.title; })[0];
