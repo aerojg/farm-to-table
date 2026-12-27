@@ -79,3 +79,9 @@ button.quiet{display:block;width:auto;min-height:56px;margin:18px auto 4px;font-
 .stepfold{margin:10px 0}
 .stepfold>button{font-size:19px}
 .stepbody{padding:6px 2px}
+/* 나의 영농 상황: 단추 아래 묻는 칸 */
+.card.ask{background:#fbe3cc;margin:6px 0 14px}
+.chosen p{margin:0 0 10px}
+.chosen .answer{display:flex;justify-content:flex-end;gap:10px;flex-wrap:wrap}
+.chosen .answer button{width:auto;min-width:104px;padding:8px 14px}
+.chosen .answer button.ok{background:#2f6b2f;color:#fff;box-shadow:0 4px 0 #14330f}

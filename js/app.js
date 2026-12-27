@@ -81,6 +81,7 @@
     var season = { id: newId(store.seq, cropName, "회차", date), started: iso(date), plant: null, variety: "", count: "", finished: "", updatedAt: Date.now() };
     store.list.push(season);
     store.current = season.id;
+    store.ended = "";
     return season;
   }
 
@@ -143,6 +144,77 @@
     return { days: past < 0 ? "아직 심기 전 날짜입니다" : "심은 지 " + (past + 1) + "일째", tip: tip };
   }
 
+  // "나의 영농 상황"의 네 단계
+  var STAGES = [["prep", "밭 준비부터 시작하기"], ["planted", "이미 심었어요"], ["harvest", "수확 중이에요"], ["done", "수확까지 끝냈어요"]];
+
+  // 지금 단계. 방금 마친 회차(store.ended)는 "done", 고른 것이 없으면 ""
+  function stageOf(store) {
+    var cur = currentSeason(store);
+    if (cur) return cur.unset ? "" : cur.harvesting ? "harvest" : cur.plant && parseDay(cur.plant.date) ? "planted" : "prep";
+    return endedSeason(store) ? "done" : "";
+  }
+
+  function endedSeason(store) {
+    if (!store || !store.ended || currentSeason(store)) return null;
+    return store.list.filter(function (x) { return x.id === store.ended && x.finished; })[0] || null;
+  }
+
+  // 단계를 바꾼다. info: { date: "YYYY-MM-DD" 또는 "", method, outcome, again: 마친 회차를 다시 연다 }
+  // 글과 사진은 건드리지 않는다.
+  function setStage(store, cropName, today, stage, info) {
+    var season = currentSeason(store), ended = endedSeason(store);
+    if (!season && ended && info.again) {
+      season = ended; season.finished = ""; store.current = season.id; store.ended = "";
+    }
+    if (!season) {
+      season = startSeason(store, cropName, today);
+      if (stage === "done") season.byStage = "done";
+    }
+    season.updatedAt = Date.now();
+    season.unset = false;
+    if (stage === "done") {
+      setOutcome(season, info.outcome || { result: "", next: "", harvest: "" });
+      season.finished = iso(today);
+      store.ended = season.id;
+      store.current = "";
+      return season;
+    }
+    season.harvesting = stage === "harvest";
+    var old = season.plant || season.oldPlant;
+    if (stage !== "prep" && info.date) {
+      season.plant = { v: 1, date: info.date, method: old ? old.method : info.method, place: old ? old.place : "" };
+      if (info.date < season.started) season.started = info.date;
+    } else {
+      // 심은 날은 따로 두었다가 다시 고를 때 되살린다
+      if (season.plant) season.oldPlant = season.plant;
+      season.plant = null;
+    }
+    return season;
+  }
+
+  // [선택 취소]. 남긴 글·사진이 있으면 회차는 두고 선택만 없앤다.
+  function clearStage(store, records) {
+    var season = currentSeason(store), ended = endedSeason(store);
+    var drop = function (x) { store.list = store.list.filter(function (y) { return y !== x; }); };
+    if (season) {
+      if (records(season.id)) {
+        if (season.plant) season.oldPlant = season.plant;
+        season.plant = null; season.harvesting = false; season.unset = true; season.updatedAt = Date.now();
+      } else { drop(season); store.current = ""; }
+    } else if (ended) {
+      if (ended.byStage === "done" && !records(ended.id)) drop(ended);
+      store.ended = "";
+    }
+  }
+
+  // 첫 화면 영농 기록장에 보이는 한 줄
+  function stageLine(c, season, today) {
+    var p = season.plant && parseDay(season.plant.date) ? season.plant : null;
+    if (season.harvesting) return { days: "수확 중" + (p ? " · " + plantStatus(c, p, today).days : ""), tip: "" };
+    if (p) return plantStatus(c, p, today);
+    return { days: season.unset ? "단계 고르기 전" : "심기 전", tip: "" };
+  }
+
   function hasRecords(c, seasonId) {
     var notes = loadNotes(c.id);
     var mine = function (x) { return x.season === seasonId; };
@@ -186,21 +258,23 @@
 
   function plantBox(c, method) {
     var box = el("div", "", "plant");
-    var asking = "", message = "", photoCount = {}, myPhotos = [];
+    var asking = "", message = "", chosen = false, photoCount = {}, myPhotos = [];
     var editing = "", pastOpen = false, olderOpen = false;
-    function say(ok, done) {
+    // picked: 단계를 고른 결과면 [확인]·[선택 취소]를 함께 보여 준다
+    function say(ok, done, picked) {
+      chosen = !!(ok && picked);
       message = ok ? done : "저장하지 못했습니다. 브라우저의 저장 공간 설정을 확인해 주세요.";
       asking = "";
       paint();
     }
-    // 지금 회차를 고쳐 저장한다. 회차가 없으면 change 가 시작한다.
-    function update(change, done) {
+    // 저장된 것을 읽어 고치고 다시 저장한다
+    function update(change, done, picked) {
       var store = loadSeasons(c);
       if (!store) { say(false); return; }
       change(store, currentSeason(store));
       var cur = currentSeason(store);
       if (cur) cur.updatedAt = Date.now();
-      say(saveSeasons(c.id, store), done);
+      say(saveSeasons(c.id, store), done, picked);
     }
     function confirmBox(parent, kind, question, yes, run) {
       if (asking !== kind) return false;
@@ -211,7 +285,6 @@
       parent.appendChild(two);
       return true;
     }
-    function ask(kind) { return function () { asking = kind; editing = ""; message = ""; paint(); }; }
     function field(card, season, name, label, type) {
       var lab = el("label", label, "field");
       var input = el("input");
@@ -271,46 +344,140 @@
       box.appendChild(toggle("그 전 재배 " + (list.length - 1) + "건", olderOpen, function () { olderOpen = !olderOpen; }));
       if (olderOpen) list.slice(1).forEach(function (x) { box.appendChild(pastCard(x)); });
     }
+    function records(id) { return hasRecords(c, id) || !!photoCount[id]; }
+    function choose(stage, info, done) {
+      pastOpen = false; olderOpen = false;
+      update(function (store) { setStage(store, c.name, todayFromAddress().date, stage, info); }, done, true);
+    }
+    var DONE_TEXT = {
+      prep: "이제부터 밭 준비부터 기록할 수 있습니다.",
+      planted: "저장했습니다", harvest: "저장했습니다", done: "재배를 마쳤습니다. 지난 재배에 남겼습니다."
+    };
+    // 누른 단추 바로 아래에 묻는 칸을 연다
+    function stageForm(parent, stage, store, again) {
+      var today = todayFromAddress().date, season = currentSeason(store) || (again ? endedSeason(store) : null);
+      var form = el("div", "", "card ask");
+      var two = el("div", "", "grid");
+      var stop = button("그만두기", function () { asking = ""; paint(); });
+      var info = { method: method, again: again };
+      if (stage === "prep") {
+        form.appendChild(el("p", "밭 준비 단계로 바꿀까요? 글과 사진은 지워지지 않습니다."));
+        two.appendChild(button("바꿉니다", function () { choose("prep", info, DONE_TEXT.prep); }));
+      } else if (stage === "done") {
+        form.appendChild(el("p", "이 재배를 마칠까요? 아래는 안 적어도 됩니다."));
+        var read = outcomeForm(form, season || {});
+        two.appendChild(button("마칩니다", function () { info.outcome = read(); choose("done", info, DONE_TEXT.done); }));
+      } else {
+        var old = season && (season.plant || season.oldPlant);
+        var lab = el("label", stage === "planted" ? "언제 심었나요?" : "언제 심었나요? (모르면 비워 두세요)", "field");
+        var input = el("input");
+        input.type = "date"; input.max = iso(today);
+        input.value = old ? old.date : stage === "planted" ? iso(today) : "";
+        lab.appendChild(input); form.appendChild(lab);
+        if (stage === "harvest") form.appendChild(button("심은 날 모름", function () { input.value = ""; choose("harvest", info, DONE_TEXT.harvest); }, "wide"));
+        var warn = el("p", "", "notice"); warn.hidden = true; form.appendChild(warn);
+        two.appendChild(button("저장", function () {
+          var d = input.value ? parseDay(input.value) : null;
+          if ((input.value && !d) || (d && d > today) || (!d && stage === "planted")) {
+            warn.textContent = "오늘이나 지난 날짜를 골라 주세요"; warn.hidden = false; return;
+          }
+          info.date = input.value;
+          choose(stage, info, DONE_TEXT[stage]);
+        }));
+      }
+      two.appendChild(stop);
+      form.appendChild(two);
+      parent.appendChild(form);
+    }
+    function stages(store) {
+      var now = stageOf(store);
+      box.appendChild(el("p", "지금 어느 단계인가요?"));
+      STAGES.forEach(function (x) {
+        var stage = x[0], on = now === stage;
+        var b = button((on ? "✓ " : "") + x[1], function () {
+          editing = ""; message = ""; chosen = false;
+          // 고른 단추를 다시 누르면 [확인]·[선택 취소] 칸이 다시 열린다
+          if (on) { asking = ""; chosen = true; message = "지금 고른 단계입니다."; }
+          else if (now === "done") asking = "ended:" + stage;
+          // 처음 고르는 밭 준비는 묻지 않는다
+          else if (stage === "prep" && !currentSeason(store)) { choose("prep", { method: method }, DONE_TEXT.prep); return; }
+          else asking = "stage:" + stage;
+          paint();
+        }, "wide gap" + (on ? " on" : ""));
+        b.setAttribute("aria-pressed", String(on));
+        box.appendChild(b);
+        if (asking === "stage:" + stage) stageForm(box, stage, store, false);
+        if (asking === "again:" + stage) stageForm(box, stage, store, true);
+        if (asking === "new:" + stage) stageForm(box, stage, store, false);
+        if (asking === "ended:" + stage) {
+          var form = el("div", "", "card ask");
+          form.appendChild(el("p", "마친 재배가 있습니다. 어느 쪽인가요?"));
+          form.appendChild(button("잘못 마쳤어요 (그 재배를 이어서)", function () {
+            if (stage === "prep") { choose("prep", { method: method, again: true }, DONE_TEXT.prep); return; }
+            asking = "again:" + stage; paint();
+          }, "wide gap"));
+          form.appendChild(button("새로 기르기 시작", function () {
+            if (stage === "prep") { choose("prep", { method: method }, DONE_TEXT.prep); return; }
+            asking = "new:" + stage; paint();
+          }, "wide gap"));
+          form.appendChild(button("그만두기", function () { asking = ""; paint(); }, "wide gap"));
+          box.appendChild(form);
+        }
+      });
+    }
+    // 선택을 취소하면 적어 둔 것이 없어지는가 (글·사진이 있으면 회차가 남는다)
+    function wouldLose(store) {
+      var x = currentSeason(store) || endedSeason(store);
+      if (!x || records(x.id)) return false;
+      if (!currentSeason(store) && x.byStage !== "done") return false;
+      return !!(x.variety || x.count || (x.plant && x.plant.place) || x.result || x.next || x.harvest);
+    }
+    function cancelStage() {
+      chosen = false;
+      update(function (store) { clearStage(store, records); }, "선택을 취소했습니다");
+    }
+    // 고른 뒤에 보이는 칸: 안내 말, 오른쪽에 [확인] [선택 취소]
+    function chosenBox(store) {
+      var note = el("div", "", "notice chosen");
+      var text = el("p", message);
+      text.setAttribute("role", "status");
+      note.appendChild(text);
+      if (!confirmBox(note, "clear", "이 단계에서 적은 내용도 함께 없어집니다. 취소할까요?", "취소합니다", cancelStage)) {
+        var row = el("div", "", "answer");
+        row.appendChild(button("확인", function () { chosen = false; message = ""; paint(); }, "ok"));
+        row.appendChild(button("선택 취소", function () {
+          if (wouldLose(store)) { asking = "clear"; paint(); } else cancelStage();
+        }));
+        note.appendChild(row);
+      }
+      box.appendChild(note);
+    }
     function paint() {
       box.textContent = "";
       var today = todayFromAddress().date;
       var store = loadSeasons(c), season = currentSeason(store), before = pastSeasons(store);
       var p = season && season.plant && parseDay(season.plant.date) ? season.plant : null;
-      var planted = button("이미 심었어요", function () {
-        update(function (store, cur) {
-          // byPlant: 이 단추로 새로 생긴 회차는 [심기 취소하기]로 처음 상태까지 되돌린다
-          var target = cur;
-          if (!target) { target = startSeason(store, c.name, today); target.byPlant = true; }
-          target.plant = { v: 1, date: iso(today), method: method, place: "" };
-        }, "저장했습니다");
-      }, "wide gap");
-      if (!p) past(before, false);
-      if (!season) {
-        box.appendChild(button("밭 준비부터 시작하기", function () {
-          update(function (store, cur) { if (!cur) startSeason(store, c.name, today); }, "재배를 시작했습니다. 이제 밭 준비부터 기록할 수 있습니다.");
-        }, "wide"));
-        box.appendChild(planted);
-      } else {
+      if (store) stages(store);
+      if (chosen && store && stageOf(store)) chosenBox(store);
+      else if (message) {
+        var note = el("p", message, "notice");
+        note.setAttribute("role", "status");
+        box.appendChild(note);
+      }
+      if (season) {
         var card = el("div", "", "card");
         var started = parseDay(season.started);
-        if (!p) {
-          card.appendChild(el("h3", "재배 중 · 심기 전"));
+        if (season.harvesting) {
+          card.appendChild(el("h3", "수확 중" + (p ? " · " + plantStatus(c, p, today).days : "")));
+          if (!p) card.appendChild(el("p", "심은 날: 모름"));
+        } else if (!p) {
+          card.appendChild(el("h3", season.unset ? "남겨 둔 재배 기록" : "재배 중 · 심기 전"));
           card.appendChild(el("p", "시작한 날: " + started.getFullYear() + "년 " + label(started)));
-          card.appendChild(planted);
-        } else {
-          var s = plantStatus(c, p, today);
-          card.appendChild(el("h3", s.days));
+        } else card.appendChild(el("h3", plantStatus(c, p, today).days));
+        if (p) {
           card.appendChild(el("p", "심은 날: " + parseDay(p.date).getFullYear() + "년 " + label(parseDay(p.date)) + " · " + (p.method === "씨" ? "씨앗" : p.method)));
-          if (s.tip) card.appendChild(el("p", s.tip));
-          if (!confirmBox(card, "unplant", "심었다는 기록을 취소할까요? 글과 사진은 지워지지 않습니다.", "취소합니다", function () {
-            update(function (store, cur) {
-              cur.plant = null;
-              if (cur.byPlant && !hasRecords(c, cur.id) && !photoCount[cur.id]) {
-                store.list = store.list.filter(function (x) { return x !== cur; });
-                store.current = "";
-              }
-            }, "심기를 취소했습니다");
-          })) card.appendChild(button("심기 취소하기 (잘못 눌렀을 때)", ask("unplant"), "wide gap"));
+          var tip = season.harvesting ? "" : plantStatus(c, p, today).tip;
+          if (tip) card.appendChild(el("p", tip));
           var lab = el("label", "심은 날 고치기", "field");
           var input = el("input");
           input.type = "date"; input.value = p.date; input.max = iso(today);
@@ -335,6 +502,8 @@
             row.appendChild(b);
           });
           card.appendChild(row);
+        }
+        if (p || season.harvesting) {
           field(card, season, "variety", "품종 (안 적어도 됩니다)", "text");
           field(card, season, "count", "몇 포기 (안 적어도 됩니다)", "number");
         }
@@ -348,43 +517,13 @@
               (m.photo ? "사진 ✓" : "사진 없음") + (m.video ? " / 영상 ✓" : ""), "mark-line"));
           });
         }
-        // 아무것도 남기지 않은 회차는 취소하고, 남긴 것이 있으면 마친다
-        var empty = !p && !hasRecords(c, season.id) && !photoCount[season.id];
-        if (empty) {
-          if (!confirmBox(card, "end", "재배 시작을 취소할까요?", "취소합니다", function () {
-            update(function (store, cur) {
-              store.list = store.list.filter(function (x) { return x !== cur; });
-              store.current = "";
-            }, "취소했습니다");
-          })) card.appendChild(button("재배 시작 취소", ask("end"), "wide gap"));
-        } else if (asking === "end") {
-          card.appendChild(el("p", "이 재배를 마칠까요? 기록은 남고, 다음 재배는 새로 시작합니다.", "notice"));
-          var read = outcomeForm(card, season);
-          var two = el("div", "", "grid");
-          two.appendChild(button("마칩니다", function () {
-            var o = read();
-            pastOpen = false; olderOpen = false;
-            update(function (store, cur) {
-              setOutcome(cur, o);
-              cur.finished = iso(today);
-              store.current = "";
-            }, "재배를 마쳤습니다");
-          }));
-          two.appendChild(button("그만두기", function () { asking = ""; paint(); }));
-          card.appendChild(two);
-        } else card.appendChild(button("재배 마치기", ask("end"), "wide gap"));
         box.appendChild(card);
-        if (p) past(before, true);
       }
-      if (message) {
-        var note = el("p", message, "notice");
-        note.setAttribute("role", "status");
-        box.appendChild(note);
-      }
+      past(before, !!season && !!(p || season.harvesting));
     }
     // 기록 화면에서 돌아오면 그사이 생긴 회차와 기록을 다시 읽는다
     box.refresh = function () {
-      asking = ""; editing = ""; message = "";
+      asking = ""; editing = ""; message = ""; chosen = false;
       paint();
       photoList(c.id).then(function (found) {
         photoCount = {}; myPhotos = found;
@@ -402,8 +541,7 @@
     if (!mine.length) return;
     app.appendChild(el("h2", "재배 대상 작물 영농 기록장"));
     mine.forEach(function (x) {
-      var p = loadPlant(x.c);
-      var s = p ? plantStatus(x.c, p, today) : { days: "심기 전", tip: "" };
+      var s = stageLine(x.c, x.season, today);
       var b = button(x.c.name + " · " + s.days, function () { location.hash = x.c.id; }, "wide mine");
       if (s.tip) b.appendChild(el("small", s.tip));
       app.appendChild(b);
@@ -501,6 +639,7 @@
     var mine = list.filter(function (x) { return x.season === season.id; });
     var late = mine.filter(function (x) { return x.date === iso(today) && "⑤⑥⑦".indexOf(x.step) >= 0; });
     if (late.length) return late[late.length - 1].step;
+    if (season.harvesting) return "⑤";
     var p = season.plant && parseDay(season.plant.date) ? season.plant : null;
     if (!p) return mine.length ? "②" : "①";
     var past = Math.round((today - parseDay(p.date)) / DAY);
@@ -1036,6 +1175,11 @@
           finished: season.finished ? { date: season.finished, result: season.result || "", next: season.next || "", harvest: season.harvest || "" } : null,
           records: []
         };
+        // 네 단계 선택에서 생긴 값. 없으면 담지 않는다(예전 백업과 같은 모양)
+        if (season.harvesting) item.harvesting = true;
+        if (season.unset) item.unset = true;
+        if (d.seasons.ended === season.id) item.ended = true;
+        if (!p && season.count) item.count = season.count;
         byId[season.id] = { item: item, season: season };
         out.seasons.push(item);
       });
@@ -1294,10 +1438,13 @@
         season = {
           id: item.id, started: item.started || "",
           plant: p ? { v: 1, date: p.date, method: p.method || "", place: p.place || "" } : null,
-          variety: item.crop.variety || "", count: p && p.count || "", finished: f ? f.date : "",
+          variety: item.crop.variety || "", count: p && p.count || item.count || "", finished: f ? f.date : "",
           updatedAt: Date.parse(item.updatedAt) || Date.now()
         };
         if (f) { season.result = f.result || ""; season.next = f.next || ""; season.harvest = f.harvest || ""; }
+        if (item.harvesting) season.harvesting = true;
+        if (item.unset) season.unset = true;
+        if (item.ended && f) d.seasons.ended = season.id;
         if (old) d.seasons.list[d.seasons.list.indexOf(old)] = season; else d.seasons.list.push(season);
         keepSeq(d.seasons.seq, season.id);
         d.touched = true;
@@ -1911,7 +2058,7 @@
     });
   }
 
-  window.FTT = { classify: classify, load: load, photoGroups: photoGroups, plantStatus: plantStatus, addNote: addNote, emptyNotes: emptyNotes, photoName: photoName, guessStep: guessStep, stepMarks: stepMarks, pastSeasons: pastSeasons, setOutcome: setOutcome, emptySeasons: emptySeasons, startSeason: startSeason, currentSeason: currentSeason, loadSeasons: loadSeasons, loadPlant: loadPlant, ensureSeason: ensureSeason, shrink: shrink, photoDb: photoDb, backupData: backupData, makeBackup: makeBackup, backupDue: backupDue, crc32: crc32, readBackup: readBackup, mergeBackup: mergeBackup, applyMerge: applyMerge, isKakao: isKakao, externalUrl: externalUrl, installGuide: installGuide, introCard: introCard, introKey: introKey, todayBox: todayBox, cropList: cropList };
+  window.FTT = { classify: classify, load: load, photoGroups: photoGroups, plantStatus: plantStatus, addNote: addNote, emptyNotes: emptyNotes, photoName: photoName, guessStep: guessStep, stepMarks: stepMarks, pastSeasons: pastSeasons, setOutcome: setOutcome, emptySeasons: emptySeasons, startSeason: startSeason, currentSeason: currentSeason, setStage: setStage, stageOf: stageOf, clearStage: clearStage, stageLine: stageLine, loadSeasons: loadSeasons, loadPlant: loadPlant, ensureSeason: ensureSeason, shrink: shrink, photoDb: photoDb, backupData: backupData, makeBackup: makeBackup, backupDue: backupDue, crc32: crc32, readBackup: readBackup, mergeBackup: mergeBackup, applyMerge: applyMerge, isKakao: isKakao, externalUrl: externalUrl, installGuide: installGuide, introCard: introCard, introKey: introKey, todayBox: todayBox, cropList: cropList };
   app = document.getElementById("app");
   if (app && isKakao(navigator.userAgent)) {
     kakaoGate();
