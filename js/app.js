@@ -180,6 +180,7 @@
       return season;
     }
     season.harvesting = stage === "harvest";
+    season.prepping = stage === "prep";   // 밭 준비를 골랐으면 첫 안내는 ②
     var old = season.plant || season.oldPlant;
     if (stage !== "prep" && info.date) {
       season.plant = { v: 1, date: info.date, method: old ? old.method : info.method, place: old ? old.place : "" };
@@ -353,11 +354,13 @@
     function savePending() {
       var x = pending;
       pastOpen = false; olderOpen = false;
+      // 앞 단계에서 붙잡아 둔 안내는 버리고, 접어 두었으면 다시 편다
+      try { localStorage.removeItem("ftt.guide." + c.id); localStorage.setItem("ftt.guide.fold", "0"); } catch (e) {}
       update(function (store) { setStage(store, c.name, todayFromAddress().date, x.stage, x.info); },
         x.stage === "done" ? "재배를 마쳤습니다. 지난 재배에 남겼습니다." : "저장했습니다");
     }
     var ASK_TEXT = {
-      prep: "이제부터 밭 준비부터 기록할 수 있습니다.",
+      prep: "[확인]을 누르면 밭 준비부터 기록할 수 있습니다.",
       planted: "[확인]을 누르면 저장됩니다.", harvest: "[확인]을 누르면 저장됩니다.",
       done: "[확인]을 누르면 재배를 마치고 지난 재배에 남깁니다."
     };
@@ -473,6 +476,10 @@
         note.setAttribute("role", "status");
         box.appendChild(note);
       }
+      // 고른 단계에 맞춰 오늘 남길 것을 바로 아래에 보여 준다
+      if (season && !pending && stageOf(store)) {
+        box.appendChild(guideCard(c, season, today, function (said) { message = said; chosen = false; paint(); }));
+      }
       if (season) {
         var card = el("div", "", "card");
         var started = parseDay(season.started);
@@ -480,7 +487,7 @@
           card.appendChild(el("h3", "수확 중" + (p ? " · " + plantStatus(c, p, today).days : "")));
           if (!p) card.appendChild(el("p", "심은 날: 모름"));
         } else if (!p) {
-          card.appendChild(el("h3", season.unset ? "남겨 둔 재배 기록" : "재배 중 · 심기 전"));
+          card.appendChild(el("h3", season.unset ? "남겨 둔 재배 기록" : "심기 전 · 밭 준비"));
           card.appendChild(el("p", "시작한 날: " + started.getFullYear() + "년 " + label(started)));
         } else card.appendChild(el("h3", plantStatus(c, p, today).days));
         if (p) {
@@ -523,12 +530,13 @@
           done.forEach(function (no) {
             var m = marks[no];
             card.appendChild(el("p", shortStep(c, no) + ": " + (m.text ? "글 ✓" : "글 없음") + " / " +
-              (m.photo ? "사진 ✓" : "사진 없음") + (m.video ? " / 영상 ✓" : ""), "mark-line"));
+              (m.photo ? "사진 ✓" : "사진 없음") + (m.voice ? " / 음성 ✓" : "") + (m.video ? " / 영상 ✓" : ""), "mark-line"));
           });
         }
         box.appendChild(card);
       }
       past(before, !!season && !!(p || season.harvesting));
+      if (box.onpaint) box.onpaint();
     }
     // 기록 화면에서 돌아오면 그사이 생긴 회차와 기록을 다시 읽는다
     box.refresh = function () {
@@ -547,14 +555,25 @@
   function myCrops(today) {
     var mine = crops.map(function (c) { return { c: c, season: currentSeason(loadSeasons(c)) }; })
       .filter(function (x) { return x.season; });
-    if (!mine.length) return;
-    app.appendChild(el("h2", "재배 대상 작물 영농 기록장"));
+    app.appendChild(el("h2", "재배 선택작물 영농기록부"));
+    if (!mine.length) {
+      app.appendChild(el("p", "위에서 작물을 눌러 단계를 고르고 안내에 따라 기록하면 여기에 나타납니다."));
+      // 남긴 글이나 사진이 있을 때만 지난 기록 안내를 낸다
+      var hint = el("p", "지난 기록은 위에서 작물을 누른 뒤 [내 기록 보기]에서 볼 수 있습니다.");
+      hint.hidden = !crops.some(function (c) { var notes = loadNotes(c.id); return notes && notes.list.length; });
+      app.appendChild(hint);
+      if (hint.hidden) crops.forEach(function (c) {
+        photoList(c.id).then(function (found) { if (found.length) hint.hidden = false; }, function () {});
+      });
+      return;
+    }
     mine.forEach(function (x) {
       var s = stageLine(x.c, x.season, today);
-      var b = button(x.c.name + " · " + s.days, function () { location.hash = x.c.id; }, "wide mine");
+      var b = button(x.c.name + " · " + s.days, function () { go("#" + x.c.id + "/notes"); }, "wide mine");
       if (s.tip) b.appendChild(el("small", s.tip));
+      b.appendChild(el("small", "눌러서 내 기록 보기"));
       app.appendChild(b);
-      app.appendChild(guideCard(x.c, x.season, today));
+      app.appendChild(guideCard(x.c, x.season, today, null, "ftt.guide.fold." + x.c.id));
     });
   }
 
@@ -639,7 +658,7 @@
       if (hasWords(n)) m.text = true;
       if (n.video) m.video = true;
     });
-    photos.forEach(function (x) { if (x.season === seasonId) at(x.step).photo = true; });
+    photos.forEach(function (x) { if (x.season === seasonId) at(x.step)[x.kind === "audio" ? "voice" : "photo"] = true; });
     return out;
   }
 
@@ -650,7 +669,7 @@
     if (late.length) return late[late.length - 1].step;
     if (season.harvesting) return "⑤";
     var p = season.plant && parseDay(season.plant.date) ? season.plant : null;
-    if (!p) return mine.length ? "②" : "①";
+    if (!p) return season.prepping || mine.length ? "②" : "①";
     var past = Math.round((today - parseDay(p.date)) / DAY);
     if (past <= 1) return "③";
     var h = (c.harvestDays || {})[p.method];
@@ -665,7 +684,7 @@
     function show() {
       var season = currentSeason(loadSeasons(c)), m = null;
       if (season && photos) m = stepMarks(loadNotes(c.id), photos, season.id)[step];
-      note.hidden = !(step && photos) || !!(m && (m.photo || m.text));
+      note.hidden = !(step && photos) || !!(m && (m.photo || m.text || m.voice));
       note.textContent = note.hidden ? "" : "지금이 지나면 못 찍어요: " + GUIDE[step][0];
     }
     note.hidden = true;
@@ -673,10 +692,14 @@
     return function (next) { step = next; show(); };
   }
 
-  function guideCard(c, season, today) {
+  function guideCard(c, season, today, onVideo, foldKey) {
     var card = el("div", "", "card guide"), photos = [], choosing = false, message = "";
     var key = "ftt.guide." + c.id;
-    function folded() { try { return localStorage.getItem("ftt.guide.fold") === "1"; } catch (e) { return false; } }
+    // foldKey 가 있으면(첫 화면) 그 카드만 따로, 처음에는 접어 둔다
+    var fkey = foldKey || "ftt.guide.fold";
+    function folded() {
+      try { var v = localStorage.getItem(fkey); return foldKey ? v !== "0" : v === "1"; } catch (e) { return false; }
+    }
     function chosen() {
       try {
         var v = JSON.parse(localStorage.getItem(key));
@@ -693,32 +716,36 @@
       var step = chosen() || guessStep(c, season, notes ? notes.list : [], today);
       var m = stepMarks(notes, photos, season.id)[step] || {};
       var head = el("div", "", "foldhead");
-      head.appendChild(el("strong", c.name + " · 오늘 남길 것"));
+      head.appendChild(el("strong", c.name + " - " + shortStep(c, step).slice(2).replace(/\s*\(.*\)/, "")));
       var f = button(folded() ? "펴기 ▼" : "접기 ▲", function () {
-        try { localStorage.setItem("ftt.guide.fold", folded() ? "0" : "1"); } catch (e) {}
+        try { localStorage.setItem(fkey, folded() ? "0" : "1"); } catch (e) {}
         paint();
       }, "small");
       f.setAttribute("aria-expanded", String(!folded()));
       head.appendChild(f); card.appendChild(head);
       if (folded()) return;
-      card.appendChild(el("h3", shortStep(c, step)));
-      card.appendChild(el("p", (m.photo ? "✓ " : "") + "📷 사진: " + GUIDE[step][0]));
-      card.appendChild(el("p", (m.video ? "✓ " : "") + "🎬 10초 영상: " + GUIDE[step][1]));
-      card.appendChild(el("p", "영상은 폰 카메라로 찍고, [영상 찍었어요]를 눌러 표시만 남깁니다.", "note"));
-      card.appendChild(button("기록 남기기", function () { pin(step); pre = { crop: c.id, step: step }; go("#" + c.id + "/notes"); }, "wide gap"));
-      var two = el("div", "", "grid");
-      var video = button(m.video ? "✓ 영상 찍음" : "영상 찍었어요", function () {
+      card.appendChild(el("h3", "기록 남기는 방법"));
+      function part(title, lines, name, act, done) {
+        var box = el("div", "", "how");
+        box.appendChild(el("h4", (done ? "✓ " : "") + title));
+        lines.forEach(function (t) { box.appendChild(el("p", t)); });
+        var b = button(name, act, "wide");
+        box.appendChild(b); card.appendChild(box);
+        return b;
+      }
+      function open(where) { return function () { pin(step); pre = { crop: c.id, step: step }; go("#" + c.id + where); }; }
+      part("✏ 글", [step === "④" ? "한 일을 고릅니다. 글은 안 써도 됩니다." : "한 일과 느낀 점을 적습니다."], "글 쓰기", open("/write"), m.text);
+      part("🎤 음성", ["하고 싶은 말을 1분까지 녹음합니다."], "녹음하기", open("/voiceadd"), m.voice);
+      part("📷 사진", [GUIDE[step][0]], "사진 넣기", open("/photoadd"), m.photo);
+      var video = part("🎬 10초 영상", [GUIDE[step][1] + "을 폰 카메라로 찍습니다.", "영상은 앱에 담기지 않고 표시만 남습니다."], m.video ? "✓ 영상 찍음" : "영상 찍었어요", function () {
         pin(step);
         var store = loadNotes(c.id);
         if (store) addNote(store, c.name, today, { season: season.id, step: step, text: "", video: true, plant: season.plant });
-        message = store && saveNotes(c.id, store) ? "표시했습니다. 지우려면 [기록 남기기]에서 지웁니다." : "저장하지 못했습니다.";
-        paint();
-      });
+        message = store && saveNotes(c.id, store) ? "표시했습니다. 지우려면 내 기록에서 지웁니다." : "저장하지 못했습니다.";
+        if (onVideo) onVideo(message); else paint();
+      }, m.video);
       video.disabled = !!m.video;
-      two.appendChild(video);
-      two.appendChild(button("단계 바꾸기", function () { choosing = !choosing; message = ""; paint(); }));
-      two.className = "grid gap";
-      card.appendChild(two);
+      card.appendChild(button("다른 안내", function () { choosing = !choosing; message = ""; paint(); }, "wide gap other"));
       if (choosing) {
         c.sections.forEach(function (sec) {
           var no = sec.title.charAt(0);
@@ -744,11 +771,38 @@
   }
 
   // 7단계 중 하나를 고르고 글을 쓴다. [✏ 다른 점 적기]로 들어오면 그 단계가 골라져 있다.
+  // 글·사진 화면의 돌아가기 단추 이름: 들어온 곳에 맞춘다
+  function backLabel() {
+    var h = history.state || {};
+    return h.from === "notes" ? "← 내 기록으로" : h.home ? "← 처음으로" : "← 작물로";
+  }
+
+  // 단계 고르는 단추의 짧은 이름 (두 줄로 넘어가지 않게)
+  function pickName(c, step) {
+    return step === "①" ? "① 시기" : stepTitle(c, step).replace(/\s*\(.*\)/, "");
+  }
+
+  // 이미 골라진 채 들어오면 "② 밭 준비 [바꾸기]" 한 줄만 보인다. row 를 화면에 붙인 뒤에 부른다.
+  function foldPicker(row, name) {
+    if (!name()) return function () {};
+    var line = el("div", "", "foldhead picked"), text = el("strong");
+    line.appendChild(text);
+    line.appendChild(button("바꾸기", function () { line.hidden = true; row.hidden = false; }, "small"));
+    row.parentNode.insertBefore(line, row);
+    function close() {
+      var now = name();
+      text.textContent = now ? "✓ " + now : "";
+      line.hidden = !now; row.hidden = !!now;
+    }
+    close();
+    return close;
+  }
+
   function writeScreen(c, from) {
     var fromNotes = history.state && history.state.from === "notes";
     var differ = !!stepTitle(c, from);
     var key = differ ? c.id + ".differ." + from : c.id;
-    view.appendChild(button(fromNotes ? "← 내 기록으로" : "← 작물로", function () { close(c.id); }));
+    view.appendChild(button(backLabel(), function () { close(c.id); }));
     view.appendChild(el("h1", c.name + " 글 쓰기"));
     var differBox = el("div"), shownFor = "";
     if (differ) view.appendChild(differBox);
@@ -765,8 +819,8 @@
       draft(key, some ? { step: step, care: care, text: area.value, ans: ans, tip: tip } : null);
     }
     c.sections.forEach(function (sec) {
-      var no = sec.title.charAt(0), name = stepTitle(c, no).replace(" (중부지방)", "");
-      var b = button("", function () { step = no; markAll(); keep(); warn.hidden = true; });
+      var no = sec.title.charAt(0), name = pickName(c, no);
+      var b = button("", function () { step = no; markAll(); keep(); warn.hidden = true; refold(); });
       marks.push(function () {
         var on = step === no;
         b.textContent = (on ? "✓ " : "") + name;
@@ -794,6 +848,7 @@
     var hint = firstHint(c, first);
     markAll();
     view.appendChild(row);
+    var refold = foldPicker(row, function () { return step ? pickName(c, step) : ""; });
     view.appendChild(first);
     // ④ 돌보기를 고르면 한 일을 고른다. 여러 개 고를 수 있고 글은 안 써도 된다.
     careBox.appendChild(el("h3", "무엇을 했습니까"));
@@ -892,36 +947,32 @@
 
   function dropUrls() { urls.forEach(function (u) { URL.revokeObjectURL(u); }); urls = []; }
 
+  function dayName(n) {
+    var d = parseDay(n.date);
+    return d ? d.getFullYear() + "년 " + label(d) + "(" + "일월화수목금토".charAt(d.getDay()) + ")" : n.date;
+  }
+
+  // 받침이 있으면 "을", 없으면 "를"
+  function objectMark(word) {
+    var k = word.charCodeAt(word.length - 1) - 0xAC00;
+    return k >= 0 && k % 28 ? "을" : "를";
+  }
+
+  // 목록: 날짜 단추만 보여 주고, 누르면 상세로 간다
   function notesScreen(c) {
     view.appendChild(button(history.state && history.state.home ? "← 처음으로" : "← 작물로", function () { close(c.id); }));
-    view.appendChild(el("h1", c.name + " 내 기록"));
+    view.appendChild(el("h1", c.name + " 영농기록"));
     if (flash) {
       var good = el("p", flash, "notice"); good.setAttribute("role", "status");
       view.appendChild(good); flash = "";
     }
-    var two = el("div", "", "grid");
-    two.appendChild(button("글 쓰기", function () { go("#" + c.id + "/write"); }));
-    two.appendChild(button("사진 넣기", function () { go("#" + c.id + "/photoadd"); }));
-    view.appendChild(two);
-    view.appendChild(el("p", "기록은 이 기기의 이 브라우저에만 저장됩니다.", "note"));
+    var season = currentSeason(loadSeasons(c));
+    if (season) view.appendChild(el("p", "지금: " + stageLine(c, season, todayFromAddress().date).days));
     var list = el("div");
     view.appendChild(list);
-    var asking = "", photos = [], photoError = false;
-
-    function removeBox(card, id, remove) {
-      if (asking !== id) {
-        card.appendChild(button("지우기", function () { asking = id; paint(); }, "wide gap"));
-        return;
-      }
-      card.appendChild(el("p", "이 기록을 지울까요? 되돌릴 수 없습니다.", "notice"));
-      var row = el("div", "", "grid");
-      row.appendChild(button("지웁니다", function () { asking = ""; remove(); }));
-      row.appendChild(button("그만두기", function () { asking = ""; paint(); }));
-      card.appendChild(row);
-    }
+    var photos = [], photoError = false, loaded = false;
 
     function paint() {
-      dropUrls();
       list.textContent = "";
       var s = loadNotes(c.id);
       if (!s) list.appendChild(el("p", "지난 글을 읽지 못했습니다.", "notice"));
@@ -929,48 +980,240 @@
       var all = (s ? s.list : []).concat(photos).sort(function (a, b) {
         return a.date !== b.date ? (a.date < b.date ? 1 : -1) : (b.made || 0) - (a.made || 0);
       });
-      list.appendChild(el("h2", "지난 기록 " + all.length + "건"));
-      if (!all.length) list.appendChild(el("p", "아직 기록이 없습니다. [글 쓰기]나 [사진 넣기]를 눌러 첫 기록을 남겨 보세요."));
-      all.forEach(function (n) {
-        var d = parseDay(n.date);
-        var card = el("div", "", "card");
-        card.appendChild(el("h3", stepTitle(c, n.step)));
-        card.appendChild(el("p", (d ? d.getFullYear() + "년 " + label(d) : n.date) + (n.differ ? " · 다른 점" : "")));
-        if (n.blob) {
-          var url = URL.createObjectURL(n.blob);
-          urls.push(url);
-          var f = el("figure"), img = el("img");
-          img.src = url; img.alt = n.text || stepTitle(c, n.step) + " 사진";
-          f.appendChild(img); card.appendChild(f);
-        }
-        if (n.care && n.care.length) card.appendChild(el("p", (n.blob ? "사진: " : "한 일: ") + n.care.join(", ")));
-        if (n.pest) card.appendChild(el("p", "병해충: " + n.pest));
-        Object.keys(n.answers || {}).forEach(function (k) { card.appendChild(el("p", k + ": " + n.answers[k])); });
-        if (n.text) card.appendChild(el("p", n.text, "raw"));
-        if (n.tip) card.appendChild(el("p", "해 보니: " + n.tip));
-        if (n.video) card.appendChild(el("p", "🎬 10초 영상을 찍었습니다. 영상은 폰 앨범에 있습니다."));
-        card.appendChild(el("p", n.id, "note id"));
-        if (n.blob) {
-          removeBox(card, n.id, function () {
-            photoDb("readwrite", function (st) { return st.delete(n.id); }).then(refresh, refresh);
-          });
-        } else {
-          removeBox(card, n.id, function () {
-            s.list = s.list.filter(function (x) { return x.id !== n.id; });
-            saveNotes(c.id, s); paint();
-          });
-        }
-        list.appendChild(card);
+      if (all.length) {
+        list.appendChild(el("h2", "지난 기록 " + all.length + "건"));
+        all.forEach(function (n) {
+          var kind = n.kind === "audio" ? "음성" : n.blob ? "사진" : n.video && !n.text ? "영상 표시" : "글";
+          var title = stepTitle(c, n.step).split(" (")[0];
+          var b = button(dayName(n), function () { go("#" + c.id + "/note/" + encodeURIComponent(n.id)); }, "wide gap record");
+          b.appendChild(el("small", (title ? title + " · " : "") + kind));
+          list.appendChild(b);
+        });
+      } else if (s && loaded && !photoError) {
+        list.appendChild(el("p", season ? c.name + objectMark(c.name) + " 선택하였으나 저장된 기록은 없습니다."
+          : "아직 " + c.name + " 기록이 없습니다."));
+      }
+      if (s) {
+        var two = el("div", "", "grid gap");
+        two.appendChild(button("글 쓰기", function () { go("#" + c.id + "/write"); }));
+        two.appendChild(button("사진 넣기", function () { go("#" + c.id + "/photoadd"); }));
+        list.appendChild(two);
+        list.appendChild(button("음성 녹음", function () { go("#" + c.id + "/voiceadd"); }, "wide gap"));
+      }
+      list.appendChild(button(c.name + " 재배 안내 보기", function () { go("#" + c.id); }, "wide gap"));
+      if (s) list.appendChild(el("p", "기록은 이 기기의 이 브라우저에만 저장됩니다.", "note"));
+    }
+
+    paint();
+    photoList(c.id).then(function (found) { photos = found; }, function () { photoError = true; })
+      .then(function () { loaded = true; if (list.parentNode === view) paint(); });
+  }
+
+  // 상세: 기록 하나. 지우면 목록으로 돌아간다
+  function noteScreen(c, id) {
+    var back = function () { close(c.id + "/notes"); };
+    view.appendChild(button("← 목록으로", back));
+    view.appendChild(el("h1", c.name + " 기록"));
+    var box = el("div");
+    view.appendChild(box);
+    var asking = false;
+
+    function show(n, remove) {
+      box.textContent = "";
+      var card = el("div", "", "card");
+      var title = stepTitle(c, n.step);
+      if (title) card.appendChild(el("h3", title));
+      card.appendChild(el("p", dayName(n) + (n.differ ? " · 다른 점" : "")));
+      if (n.blob && n.kind === "audio") {
+        var sound = URL.createObjectURL(n.blob);
+        urls.push(sound);
+        card.appendChild(player(sound));
+        if (n.sec) card.appendChild(el("p", "녹음 길이: " + clock(n.sec), "note"));
+      } else if (n.blob) {
+        var url = URL.createObjectURL(n.blob);
+        urls.push(url);
+        var f = el("figure"), img = el("img");
+        img.src = url; img.alt = n.text || title + " 사진";
+        f.appendChild(img); card.appendChild(f);
+      }
+      if (n.care && n.care.length) card.appendChild(el("p", (n.blob && n.kind !== "audio" ? "사진: " : "한 일: ") + n.care.join(", ")));
+      if (n.pest) card.appendChild(el("p", "병해충: " + n.pest));
+      Object.keys(n.answers || {}).forEach(function (k) { card.appendChild(el("p", k + ": " + n.answers[k])); });
+      if (n.text) card.appendChild(el("p", n.text, "raw"));
+      if (n.tip) card.appendChild(el("p", "해 보니: " + n.tip));
+      if (n.video) card.appendChild(el("p", "🎬 10초 영상을 찍었습니다. 영상은 폰 앨범에 있습니다."));
+      card.appendChild(el("p", n.id, "note id"));
+      if (!asking) card.appendChild(button("지우기", function () { asking = true; show(n, remove); }, "wide gap"));
+      else {
+        card.appendChild(el("p", "이 기록을 지울까요? 되돌릴 수 없습니다.", "notice"));
+        var row = el("div", "", "grid");
+        row.appendChild(button("지웁니다", remove));
+        row.appendChild(button("그만두기", function () { asking = false; show(n, remove); }));
+        card.appendChild(row);
+      }
+      box.appendChild(card);
+    }
+
+    var s = loadNotes(c.id);
+    var n = s && s.list.filter(function (x) { return x.id === id; })[0];
+    if (n) {
+      show(n, function () {
+        s.list = s.list.filter(function (x) { return x.id !== id; });
+        if (saveNotes(c.id, s)) back();
+        else box.appendChild(el("p", "지우지 못했습니다.", "notice"));
+      });
+      return;
+    }
+    var gone = function () {
+      if (box.parentNode === view) box.appendChild(el("p", "이 기록을 찾지 못했습니다.", "notice"));
+    };
+    photoList(c.id).then(function (found) {
+      var p = found.filter(function (x) { return x.id === id; })[0];
+      if (!p || box.parentNode !== view) return gone();
+      show(p, function () {
+        photoDb("readwrite", function (st) { return st.delete(p.id); }).then(back, function () {
+          box.appendChild(el("p", "지우지 못했습니다.", "notice"));
+        });
+      });
+    }, gone);
+  }
+
+  // ── 내 기록: 음성. 사진과 같은 저장소에 kind: "audio" 로 담는다 ──
+  var VOICE_MAX = 60; // 초
+  var stopVoice = null; // 녹음 중에 화면을 벗어나면 마이크를 끈다
+
+  function clock(sec) { return Math.floor(sec / 60) + ":" + (sec % 60 < 10 ? "0" : "") + (sec % 60); }
+
+  function player(src) {
+    var a = el("audio", "", "voice");
+    a.controls = true; a.src = src;
+    return a;
+  }
+
+  function voiceAddScreen(c) {
+    var fromNotes = history.state && history.state.from === "notes";
+    view.appendChild(button(backLabel(), function () { close(c.id); }));
+    view.appendChild(el("h1", c.name + " 음성 녹음"));
+    var names = c.sections.map(function (x) { return pickName(c, x.title.charAt(0)); });
+    var chosen = pre && pre.crop === c.id ? [pickName(c, pre.step)] : [];
+    var warn = el("p", "", "notice");
+    warn.hidden = true; warn.setAttribute("role", "alert");
+    function tell(t) { warn.textContent = t; warn.hidden = !t; }
+    view.appendChild(el("h2", "1. 어느 단계입니까"));
+    var steps = chips(names, chosen, true, function () { tell(""); refold(); });
+    view.appendChild(steps);
+    var refold = foldPicker(steps, function () { return chosen[0] || ""; });
+
+    view.appendChild(el("h2", "2. 녹음"));
+    var say = el("p", "[녹음하기]를 누르고 말씀하세요. 1분까지 담깁니다.");
+    say.setAttribute("role", "status");
+    var voice = null, sec = 0, rec = null, stream = null, timer = 0, asking = false, preview = "", shown = el("div");
+    // 녹음해 둔 것이 있으면 버리기 전에 한 번 묻는다
+    var start = button("● 녹음하기", function () {
+      if (!voice) { begin(); return; }
+      start.hidden = true; again.hidden = false; save.hidden = say.hidden = true;
+    }, "wide gap record-start");
+    var again = el("div", "", "card ask");
+    again.hidden = true;
+    again.appendChild(el("p", "지금 녹음을 어떻게 할까요?"));
+    var two = el("div", "", "grid");
+    two.appendChild(button("다시 녹음", function () { again.hidden = true; start.hidden = false; save.hidden = say.hidden = false; begin(); }));
+    two.appendChild(button("저장하기", function () { save.click(); }));
+    again.appendChild(two);
+    var stop = button("■ 녹음 마치기", function () { finish(); }, "wide gap on");
+    stop.hidden = true;
+    view.appendChild(say); view.appendChild(shown); view.appendChild(start); view.appendChild(again); view.appendChild(stop);
+
+    function off() {
+      clearInterval(timer);
+      if (stream) stream.getTracks().forEach(function (t) { t.stop(); });
+      stream = null;
+    }
+    function finish() {
+      clearInterval(timer);
+      if (rec && rec.state !== "inactive") rec.stop();
+    }
+    function begin() {
+      if (asking) return;
+      if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia || !window.MediaRecorder) {
+        say.textContent = "이 브라우저에서는 녹음할 수 없습니다. [글 쓰기]로 남겨 주세요."; return;
+      }
+      tell(""); asking = true;
+      // 안내는 누른 단추 바로 위에 낸다. 화면 맨 아래에 내면 보이지 않는다
+      say.textContent = "마이크를 켜는 중입니다. 허락을 묻는 창이 뜨면 [허용]을 누르세요.";
+      navigator.mediaDevices.getUserMedia({ audio: true }).then(function (got) {
+        asking = false;
+        // 허락을 묻는 사이에 화면을 벗어났으면 바로 끈다
+        if (say.parentNode !== view) { got.getTracks().forEach(function (t) { t.stop(); }); return; }
+        stream = got;
+        var parts = [], began = Date.now();
+        rec = new MediaRecorder(stream);
+        rec.ondataavailable = function (e) { if (e.data && e.data.size) parts.push(e.data); };
+        rec.onstop = function () {
+          off();
+          sec = Math.min(VOICE_MAX, Math.max(1, Math.round((Date.now() - began) / 1000)));
+          voice = new Blob(parts, { type: (rec.mimeType || "audio/webm").split(";")[0] });
+          stop.hidden = true; start.hidden = false; start.textContent = "● 다시 녹음";
+          lab.hidden = save.hidden = false;
+          say.textContent = "녹음했습니다 (" + clock(sec) + "). 들어 보고 [저장]을 누르세요.";
+          if (preview) URL.revokeObjectURL(preview);
+          preview = URL.createObjectURL(voice); urls.push(preview);
+          shown.textContent = ""; shown.appendChild(player(preview));
+        };
+        rec.start();
+        voice = null; shown.textContent = "";
+        start.hidden = true; stop.hidden = false;
+        lab.hidden = save.hidden = true; // 녹음 중에는 마치기 단추만 남긴다
+        say.textContent = "녹음하고 있습니다 · 0:00 / 1:00";
+        timer = setInterval(function () {
+          var t = Math.floor((Date.now() - began) / 1000);
+          say.textContent = "녹음하고 있습니다 · " + clock(Math.min(t, VOICE_MAX)) + " / 1:00";
+          if (t >= VOICE_MAX) finish();
+        }, 250);
+        stopVoice = function () { if (rec) rec.onstop = null; finish(); off(); };
+      }, function (e) {
+        asking = false;
+        say.textContent = e && e.name === "NotFoundError"
+          ? "마이크를 찾지 못했습니다. 마이크가 연결되어 있는지 확인해 주세요."
+          : "마이크를 쓸 수 없습니다. 마이크 사용을 [허용]한 뒤 다시 눌러 주세요.";
       });
     }
 
-    function refresh() {
-      photoList(c.id).then(function (found) { photos = found; photoError = false; },
-        function () { photoError = true; })
-        .then(function () { if (list.parentNode === view) paint(); });
-    }
-    paint();
-    refresh();
+    var lab = el("label", "한 줄 설명 (안 써도 됩니다)", "field");
+    var text = el("input");
+    text.type = "text"; text.maxLength = 100;
+    lab.appendChild(text); view.appendChild(lab);
+
+    var save = button("저장", function () {
+      var step = chosen.length ? chosen[0].charAt(0) : "";
+      if (!step) { tell("어느 단계인지 먼저 골라 주세요."); return; }
+      if (rec && rec.state === "recording") { tell("[녹음 마치기]를 누른 뒤 저장해 주세요."); return; }
+      if (!voice) { tell("먼저 녹음해 주세요."); return; }
+      var store = loadNotes(c.id);
+      if (!store) { tell("저장하지 못했습니다. 지난 기록을 읽지 못했습니다."); return; }
+      var date = todayFromAddress().date, season = ensureSeason(c, date);
+      if (!season) { tell("저장하지 못했습니다. 저장 공간을 확인해 주세요."); return; }
+      if (!store.pseq) store.pseq = {};
+      var item = {
+        id: newId(store.pseq, c.name, "음성", date) + (/mp4/.test(voice.type) ? ".m4a" : ".webm"),
+        v: 1, kind: "audio", crop: c.id, date: iso(date), made: Date.now(), updatedAt: Date.now(),
+        step: step, care: [], pest: "", text: text.value.trim(), season: season.id, plant: season.plant, blob: voice, sec: sec
+      };
+      save.disabled = true;
+      if (!saveNotes(c.id, store)) { save.disabled = false; tell("저장하지 못했습니다. 저장 공간을 확인해 주세요."); return; }
+      photoDb("readwrite", function (st) { return st.add(item); }).then(function () {
+        if (navigator.storage && navigator.storage.persist) navigator.storage.persist();
+        flash = "저장했습니다";
+        if (location.hash !== "#" + c.id + "/voiceadd") return;
+        if (fromNotes) history.back();
+        else { history.replaceState(history.state, "", "#" + c.id + "/notes"); render(); }
+      }, function () {
+        save.disabled = false;
+        tell("저장하지 못했습니다. 저장 공간을 확인해 주세요.");
+      });
+    }, "wide gap");
+    view.appendChild(save);
+    view.appendChild(warn);
   }
 
   // ── 내 기록: 사진. 용량이 커서 IndexedDB 에 담는다 ──
@@ -1046,7 +1289,8 @@
   }
 
   function photoAddScreen(c) {
-    view.appendChild(button("← 내 기록으로", function () { close(c.id); }));
+    var fromNotes = history.state && history.state.from === "notes";
+    view.appendChild(button(backLabel(), function () { close(c.id); }));
     view.appendChild(el("h1", c.name + " 사진 넣기"));
     var step = "", care = [], pest = [], picture = null, busy = false, preview = "";
     var warn = el("p", "", "notice");
@@ -1054,10 +1298,10 @@
     function tell(t) { warn.textContent = t; warn.hidden = !t; }
 
     view.appendChild(el("h2", "1. 어느 단계입니까"));
-    var names = c.sections.map(function (x) { return stepTitle(c, x.title.charAt(0)).replace(" (중부지방)", ""); });
+    var names = c.sections.map(function (x) { return pickName(c, x.title.charAt(0)); });
     var first = el("p", "", "notice first");
     var hint = firstHint(c, first);
-    var chosen = pre && pre.crop === c.id ? [shortStep(c, pre.step)] : [];
+    var chosen = pre && pre.crop === c.id ? [pickName(c, pre.step)] : [];
     var extra = el("div");
     function picked() {
       step = chosen.length ? chosen[0].charAt(0) : "";
@@ -1072,7 +1316,9 @@
       }
       hint(step);
     }
-    view.appendChild(chips(names, chosen, true, picked));
+    var stepRow = chips(names, chosen, true, function () { picked(); refold(); });
+    view.appendChild(stepRow);
+    var refold = foldPicker(stepRow, function () { return chosen[0] || ""; });
     view.appendChild(first);
     view.appendChild(extra);
     picked();
@@ -1137,7 +1383,9 @@
         if (navigator.storage && navigator.storage.persist) navigator.storage.persist();
         if (preview) URL.revokeObjectURL(preview);
         flash = "저장했습니다";
-        if (location.hash === "#" + c.id + "/photoadd") history.back();
+        if (location.hash !== "#" + c.id + "/photoadd") return;
+        if (fromNotes) history.back();
+        else { history.replaceState(history.state, "", "#" + c.id + "/notes"); render(); }
       }, function () {
         save.disabled = false;
         tell("저장하지 못했습니다. 저장 공간이 부족할 수 있습니다.");
@@ -1166,7 +1414,8 @@
       tip: x.tip || "", pest: x.pest || "", text: photo ? "" : (x.text || ""), differ: !!x.differ,
       video: !!x.video, weather: null, photos: []
     };
-    if (photo) r.photos.push({ id: x.id, file: "사진/" + x.id, w: x.w, h: x.h, text: x.text || "" });
+    if (photo && x.kind === "audio") r.audio = { id: x.id, file: "음성/" + x.id, type: x.blob && x.blob.type || "", sec: x.sec || 0, text: x.text || "" };
+    else if (photo) r.photos.push({ id: x.id, file: "사진/" + x.id, w: x.w, h: x.h, text: x.text || "" });
     return r;
   }
 
@@ -1202,7 +1451,7 @@
       d.notes.list.forEach(function (n) { add(n, false); });
       d.photos.forEach(function (x) {
         add(x, true);
-        files.push({ name: "사진/" + x.id, blob: x.blob });
+        files.push({ name: (x.kind === "audio" ? "음성/" : "사진/") + x.id, blob: x.blob });
       });
     });
     return { json: out, photos: files, records: count, seasons: out.seasons.length };
@@ -1278,7 +1527,8 @@
     var b = backupData(data, region, now.getTime());
     var text = new Blob([JSON.stringify(b.json, null, 1)], { type: "application/json" });
     return zip([{ name: "텃밭.json", blob: text }].concat(b.photos), now).then(function (file) {
-      return { blob: file, name: "텃밭백업_" + iso(now).replace(/-/g, "") + ".zip", records: b.records, seasons: b.seasons, photos: b.photos.length };
+      return { blob: file, name: "텃밭백업_" + iso(now).replace(/-/g, "") + ".zip", records: b.records, seasons: b.seasons, photos: b.photos.filter(function (f) { return f.name.indexOf("사진/") === 0; }).length,
+        voices: b.photos.filter(function (f) { return f.name.indexOf("음성/") === 0; }).length };
     });
   }
 
@@ -1324,7 +1574,7 @@
         if (!f.seasons && !f.records) { say.textContent = "아직 백업할 기록이 없습니다."; b.disabled = false; return; }
         download(f.blob, f.name);
         try { localStorage.setItem(BACKUP_KEY, iso(today)); } catch (e) {}
-        say.textContent = "백업 파일을 내려받았습니다: " + f.name + " (재배 " + f.seasons + "건, 기록 " + f.records + "건, 사진 " + f.photos + "장). 내려받기(다운로드) 폴더를 확인해 주세요.";
+        say.textContent = "백업 파일을 내려받았습니다: " + f.name + " (재배 " + f.seasons + "건, 기록 " + f.records + "건, 사진 " + f.photos + "장" + (f.voices ? ", 음성 " + f.voices + "개" : "") + "). 내려받기(다운로드) 폴더를 확인해 주세요.";
         b.disabled = false; show();
       }).catch(function () {
         say.textContent = "백업하지 못했습니다. 저장한 기록은 그대로 있습니다. 화면을 새로 고친 뒤 다시 눌러 주세요.";
@@ -1332,7 +1582,7 @@
       });
     });
     box.appendChild(due);
-    box.appendChild(el("p", "심은 기록, 글, 사진을 파일 하나로 내려받습니다. 폰을 바꾸거나 저장이 지워질 때를 대비해 두세요."));
+    box.appendChild(el("p", "심은 기록, 글, 사진, 음성을 파일 하나로 내려받습니다. 폰을 바꾸거나 저장이 지워질 때를 대비해 두세요."));
     box.appendChild(b); box.appendChild(state); box.appendChild(say);
     box.appendChild(el("p", "백업 파일로 기록을 되살릴 때는 [백업 가져오기]를 누르세요.", "note"));
     box.appendChild(restoreBox());
@@ -1384,7 +1634,7 @@
 
   // 지운 번호는 다시 쓰지 않으므로, 가져온 번호까지 순번에 반영한다
   function keepSeq(seq, id) {
-    var m = /_(\d{8})_(\d+)_[a-z0-9]{4}(\.jpg)?$/.exec(id);
+    var m = /_(\d{8})_(\d+)_[a-z0-9]{4}(\.jpg|\.webm|\.m4a)?$/.exec(id);
     if (m) seq[m[1]] = Math.max(seq[m[1]] || 0, +m[2]);
   }
 
@@ -1407,7 +1657,7 @@
 
     function record(d, r, season) {
       if (!r || typeof r.id !== "string" || !parseDay(r.date)) return;
-      var p = r.photos && r.photos[0];
+      var a = r.audio, p = a || r.photos && r.photos[0];
       var list = p ? d.photos : d.notes.list;
       var old = find(list, r.id);
       if (old && !newer(r.updatedAt, old.updatedAt || old.made)) { plan.same++; return; }
@@ -1424,8 +1674,8 @@
       if (r.video) x.video = true;
       if (p) {
         x.v = 1; x.crop = d.crop.id; x.pest = r.pest || "";
-        x.blob = blob ? new Blob([blob], { type: "image/jpeg" }) : old.blob;
-        x.w = p.w; x.h = p.h;
+        x.blob = blob ? new Blob([blob], { type: a ? a.type || "audio/webm" : "image/jpeg" }) : old.blob;
+        if (a) { x.kind = "audio"; x.sec = a.sec || 0; } else { x.w = p.w; x.h = p.h; }
         if (!d.notes.pseq) d.notes.pseq = {};
         keepSeq(d.notes.pseq, x.id);
         plan.photos.push(x);
@@ -1889,8 +2139,19 @@
       pick.appendChild(b);
     });
     app.appendChild(pick);
-    app.appendChild(plantBox(c, method));
-    app.appendChild(button("📒 내 기록 보기", function () { go("#" + c.id + "/notes"); }, "wide gap"));
+    var planted = plantBox(c, method);
+    app.appendChild(planted);
+    // 고른 단계도 남긴 기록도 없으면 볼 것이 없으므로 [내 기록 보기]를 감춘다
+    var mineBtn = button("📒 내 기록 보기", function () { go("#" + c.id + "/notes"); }, "wide gap my-records");
+    planted.onpaint = function () {
+      var store = loadSeasons(c), notes = loadNotes(c.id);
+      var has = !store || !notes || !!currentSeason(store) || notes.list.length > 0;
+      mineBtn.hidden = !has;
+      if (!has) photoList(c.id).then(function (found) { if (found.length) mineBtn.hidden = false; },
+        function () { mineBtn.hidden = false; });
+    };
+    planted.onpaint();
+    app.appendChild(mineBtn);
 
     // 보고 배우는 것
     app.appendChild(el("h2", "텃밭에서 밥상까지 참고정보"));
@@ -2004,7 +2265,7 @@
   function render() {
     var part = location.hash.slice(1).split("/");
     var c = crops.filter(function (x) { return x.id === part[0]; })[0];
-    var over = !!c && ["photos", "photo", "notes", "write", "photoadd"].indexOf(part[1]) >= 0;
+    var over = !!c && ["photos", "photo", "notes", "note", "write", "photoadd", "voiceadd"].indexOf(part[1]) >= 0;
     var week = !c && part[0] === "weather" && !!window.FTTWeather;
     var intro = part[0] === "intro" || (!part[0] && !introSeen());
     var key = c ? c.id : week ? "weather" : intro ? "intro" : "";
@@ -2021,13 +2282,16 @@
       var planted = app.querySelector(".plant");
       if (planted) planted.refresh();
     }
+    if (stopVoice) { stopVoice(); stopVoice = null; }
     dropUrls();
     view.textContent = "";
     app.hidden = over; view.hidden = !over;
     if (over) {
       var method = savedMethod(c);
       if (part[1] === "notes") notesScreen(c);
+      else if (part[1] === "note") noteScreen(c, decodeURIComponent(part[2] || ""));
       else if (part[1] === "photoadd") photoAddScreen(c);
+      else if (part[1] === "voiceadd") voiceAddScreen(c);
       else if (part[1] === "write") writeScreen(c, decodeURIComponent(part[2] || ""));
       else if (part[1] === "photo") {
         if (!photoScreen(c, method, decodeURIComponent(part[2] || ""), Number(part[3]) || 0)) galleryScreen(c, method);

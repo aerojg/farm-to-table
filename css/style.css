@@ -85,3 +85,12 @@ button.quiet{display:block;width:auto;min-height:56px;margin:18px auto 4px;font-
 .chosen .answer{display:flex;justify-content:flex-end;gap:10px;flex-wrap:wrap}
 .chosen .answer button{width:auto;min-width:104px;padding:8px 14px}
 .chosen .answer button.ok{background:#2f6b2f;color:#fff;box-shadow:0 4px 0 #14330f}
+
+/* 안내 카드 안의 글·사진·영상 묶음 */
+.guide .how { margin-top: 16px; padding-top: 8px; border-top: 2px solid #c5d1b3; }
+.guide .how h4 { margin: 6px 0; font-size: 1.3rem; }
+.guide .how p { margin: 4px 0 10px; }
+.guide .other { margin-top: 24px; }
+audio.voice { display: block; width: 100%; margin-top: 10px; }
+.picked { margin-bottom: 12px; }
+.picked strong { font-size: 1.25rem; }
