@@ -92,8 +92,14 @@
     return open.filter(function (x) { return x.id === store.current; })[0] || open[open.length - 1] || null;
   }
 
+  // 앱에 처음 저장한 날. 백업한 적이 없을 때 이날부터 날수를 센다
+  var FIRST_KEY = "ftt.first.saved";
+  function markFirst() {
+    try { if (!localStorage.getItem(FIRST_KEY)) localStorage.setItem(FIRST_KEY, iso(todayFromAddress().date)); } catch (e) {}
+  }
+
   function saveSeasons(id, store) {
-    try { localStorage.setItem("ftt.seasons." + id, JSON.stringify(store)); return true; } catch (e) { return false; }
+    try { localStorage.setItem("ftt.seasons." + id, JSON.stringify(store)); markFirst(); return true; } catch (e) { return false; }
   }
 
   // 읽지 못하면 null. 이때는 덮어쓰지 않는다. 예전 방식의 "심었어요" 기록은 회차로 옮긴다.
@@ -394,7 +400,7 @@
           input.addEventListener("change", showHint);
           form.appendChild(hint);
         }
-        if (stage === "harvest") form.appendChild(button("심은 날 모름", function () { input.value = ""; choose("harvest", info); }, "wide"));
+        if (stage === "harvest") form.appendChild(button("심은 날을 몰라요", function () { input.value = ""; choose("harvest", info); }, "wide unknown"));
         var warn = el("p", "", "notice"); warn.hidden = true; form.appendChild(warn);
         two.appendChild(button("다음", function () {
           var d = input.value ? parseDay(input.value) : null;
@@ -483,6 +489,31 @@
       }
       box.appendChild(note);
     }
+    // 수확 중인데 심은 날을 모른다고 저장한 뒤, 알게 되면 바로 넣는다
+    function addDay(card, today) {
+      if (asking !== "addday") {
+        card.appendChild(button("심은 날 넣기", function () { asking = "addday"; message = ""; paint(); }, "wide gap"));
+        return;
+      }
+      var lab = el("label", "언제 심었나요?", "field");
+      var input = el("input");
+      input.type = "date"; input.max = iso(today);
+      lab.appendChild(input); card.appendChild(lab);
+      var warn = el("p", "", "notice"); warn.hidden = true; card.appendChild(warn);
+      var two = el("div", "", "grid");
+      two.appendChild(button("저장", function () {
+        var d = parseDay(input.value);
+        if (!d || d > today) { warn.textContent = "오늘이나 지난 날짜를 골라 주세요"; warn.hidden = false; return; }
+        asking = "";
+        update(function (store, cur) {
+          var old = cur.oldPlant;
+          cur.plant = { v: 1, date: input.value, method: old ? old.method : method, place: old ? old.place : "" };
+          if (input.value < cur.started) cur.started = input.value;
+        }, "저장했습니다");
+      }));
+      two.appendChild(button("그만두기", function () { asking = ""; paint(); }));
+      card.appendChild(two);
+    }
     function paint() {
       box.textContent = "";
       var today = todayFromAddress().date;
@@ -506,7 +537,10 @@
         var started = parseDay(season.started);
         if (season.harvesting) {
           card.appendChild(el("h3", "수확 중" + (p ? " · " + plantStatus(c, p, today).days : "")));
-          if (!p) card.appendChild(el("p", "심은 날: 모름"));
+          if (!p) {
+            card.appendChild(el("p", "심은 날: 모름"));
+            addDay(card, today);
+          }
         } else if (!p) {
           card.appendChild(el("h3", season.unset ? "남겨 둔 재배 기록" : "심기 전 · 밭 준비"));
           card.appendChild(el("p", "시작한 날: " + started.getFullYear() + "년 " + label(started)));
@@ -547,10 +581,10 @@
         if (p || season.harvesting) {
           field(more, season, "variety", "품종 (안 적어도 됩니다)", "text");
           field(more, season, "count", "몇 포기 (안 적어도 됩니다)", "number");
-          var flip = button(open ? "자세히 적기 접기 ▲" : "자세히 적기 펴기 ▼", function () {
+          var flip = button(open ? "심은 정보 접기 ▲" : "심은 정보 수정하기 ▼", function () {
             more.hidden = !more.hidden;
             try { localStorage.setItem("ftt.info.fold", more.hidden ? "1" : "0"); } catch (e) {}
-            flip.textContent = more.hidden ? "자세히 적기 펴기 ▼" : "자세히 적기 접기 ▲";
+            flip.textContent = more.hidden ? "심은 정보 수정하기 ▼" : "심은 정보 접기 ▲";
             flip.setAttribute("aria-expanded", String(!more.hidden));
           }, "wide gap");
           flip.setAttribute("aria-expanded", String(open));
@@ -641,7 +675,7 @@
   }
 
   function saveNotes(id, s) {
-    try { localStorage.setItem("ftt.notes." + id, JSON.stringify(s)); return true; } catch (e) { return false; }
+    try { localStorage.setItem("ftt.notes." + id, JSON.stringify(s)); markFirst(); return true; } catch (e) { return false; }
   }
 
   function draft(id, value) {
@@ -751,19 +785,32 @@
       var m = stepMarks(notes, photos, season.id)[step] || {};
       var head = el("div", "", "foldhead");
       head.appendChild(el("strong", c.name + " - " + shortStep(c, step).slice(2).replace(/\s*\(.*\)/, "")));
-      var f = button(folded() ? "펴기 ▼" : "접기 ▲", function () {
+      card.appendChild(head);
+      // 단계 바꾸기는 카드 전체의 안내를 바꾸므로 제목 옆에 둔다. 접어도 쓸 수 있다
+      var change = button(choosing ? "단계 바꾸기 ▲" : "단계 바꾸기 ▼", function () { choosing = !choosing; message = ""; paint(); }, "small");
+      change.setAttribute("aria-expanded", String(choosing));
+      head.appendChild(change);
+      if (choosing) {
+        c.sections.forEach(function (sec) {
+          var no = sec.title.charAt(0);
+          card.appendChild(button((no === step ? "✓ " : "") + shortStep(c, no).replace(/\s*\(.*\)/, ""), function () {
+            pin(no);
+            choosing = false; paint();
+          }, "sub gap" + (no === step ? " on" : "")));
+        });
+      }
+      var f = button(folded() ? "영농기록 추가하기 ▼" : "영농기록 추가하기 ▲", function () {
         try { localStorage.setItem(fkey, folded() ? "0" : "1"); } catch (e) {}
         paint();
-      }, "small");
+      }, "wide gap");
       f.setAttribute("aria-expanded", String(!folded()));
-      head.appendChild(f); card.appendChild(head);
+      card.appendChild(f);
       if (folded()) return;
-      card.appendChild(el("h3", "기록 남기는 방법"));
       function part(title, lines, name, act, done) {
         var box = el("div", "", "how");
         box.appendChild(el("h4", (done ? "✓ " : "") + title));
         lines.forEach(function (t) { box.appendChild(el("p", t)); });
-        var b = button(name, act, "wide");
+        var b = button(name, act, "sub");
         box.appendChild(b); card.appendChild(box);
         return b;
       }
@@ -779,16 +826,6 @@
         if (onVideo) onVideo(message); else paint();
       }, m.video);
       video.disabled = !!m.video;
-      card.appendChild(button("다른 안내", function () { choosing = !choosing; message = ""; paint(); }, "wide gap other"));
-      if (choosing) {
-        c.sections.forEach(function (sec) {
-          var no = sec.title.charAt(0);
-          card.appendChild(button((no === step ? "✓ " : "") + shortStep(c, no), function () {
-            pin(no);
-            choosing = false; paint();
-          }, "wide gap" + (no === step ? " on" : "")));
-        });
-      }
       if (message) {
         var note = el("p", message, "notice"); note.setAttribute("role", "status");
         card.appendChild(note);
@@ -1591,29 +1628,31 @@
     try { return parseDay(localStorage.getItem(BACKUP_KEY)); } catch (e) { return null; }
   }
 
-  // 백업한 지 30일이 지났거나, 한 번도 안 했는데 첫 기록이 30일 지났을 때
+  // 백업한 지 30일이 지났거나, 한 번도 안 했는데 처음 저장한 지 30일이 지났을 때
   function backupDue(last, first, today) {
     var from = last || first;
     return !!from && Math.round((today - from) / DAY) >= BACKUP_DAYS;
   }
 
+  // 저장한 기록이 없으면 null. 이 표시가 없던 때의 기록은 처음 본 날부터 센다
   function firstDay() {
-    var all = [];
-    crops.forEach(function (c) {
-      var s = loadSeasons(c);
-      if (s) s.list.forEach(function (x) { if (parseDay(x.started)) all.push(x.started); });
-    });
-    return all.length ? parseDay(all.sort()[0]) : null;
+    var any = crops.some(function (c) { var s = loadSeasons(c); return !!s && s.list.length > 0; });
+    if (!any) return null;
+    markFirst();
+    try { return parseDay(localStorage.getItem(FIRST_KEY)); } catch (e) { return null; }
   }
 
   function backupCard(today) {
     var box = el("div", "", "card backup");
-    var due = el("p", "한 달 넘게 백업하지 않았습니다. 아래 [전체 백업하기]를 눌러 주세요.", "notice");
+    var due = el("p", "", "notice");
     var state = el("p", "", "note"), say = el("p", "", "notice");
     say.hidden = true; say.setAttribute("role", "status");
     function show() {
       var last = lastBackup();
       due.hidden = !backupDue(last, firstDay(), today);
+      due.textContent = (last ? "마지막 백업 후 " + Math.round((today - last) / DAY) + "일이 지났습니다." : "아직 백업한 적이 없습니다.") +
+        " 기록을 잃지 않게 정기적으로 백업해 주세요.";
+      state.hidden = !last && !due.hidden;
       state.textContent = last ? "마지막 백업: " + last.getFullYear() + "년 " + label(last) : "아직 백업한 적이 없습니다";
     }
     var b = button("전체 백업하기", function () {

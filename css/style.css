@@ -37,6 +37,7 @@ button:disabled{opacity:.45;border-style:dashed}
 .field{display:block;margin:12px 0;font-weight:700}
 .field input{display:block;box-sizing:border-box;width:100%;min-height:56px;margin-top:6px;font:inherit;padding:8px;border:3px solid #2f6b2f;border-radius:14px;background:#fff;color:inherit}
 button.gap{margin-top:14px}
+button.unknown{margin-bottom:20px}
 button.mine{margin-bottom:10px}
 button.mine small{display:block}
 .field textarea{display:block;box-sizing:border-box;width:100%;margin-top:6px;font:inherit;padding:10px;border:3px solid #2f6b2f;border-radius:14px;background:#fff;color:inherit}
@@ -90,7 +91,10 @@ button.quiet{display:block;width:auto;min-height:56px;margin:18px auto 4px;font-
 .guide .how { margin-top: 16px; padding-top: 8px; border-top: 2px solid #c5d1b3; }
 .guide .how h4 { margin: 6px 0; font-size: 1.3rem; }
 .guide .how p { margin: 4px 0 10px; }
-.guide .other { margin-top: 24px; }
 audio.voice { display: block; width: 100%; margin-top: 10px; }
 .picked { margin-bottom: 12px; }
 .picked strong { font-size: 1.25rem; }
+/* 레벨 2 이하: 큰 단추 안쪽의 실행 단추는 절반 폭, 오른쪽, 다른 색 */
+button.sub{display:block;width:50%;margin-left:auto;margin-right:0;padding-left:6px;padding-right:6px;background:#fdf3d7;border-color:#8a6d1f;color:#4a3a0c;box-shadow:0 4px 0 #8a6d1f}
+button.sub.on{background:#8a6d1f;color:#fff;box-shadow:0 4px 0 #4a3a0c}
+button.sub:disabled{box-shadow:none}
