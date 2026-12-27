@@ -98,3 +98,50 @@ audio.voice { display: block; width: 100%; margin-top: 10px; }
 button.sub{display:block;width:50%;margin-left:auto;margin-right:0;padding-left:6px;padding-right:6px;background:#fdf3d7;border-color:#8a6d1f;color:#4a3a0c;box-shadow:0 4px 0 #8a6d1f}
 button.sub.on{background:#8a6d1f;color:#fff;box-shadow:0 4px 0 #4a3a0c}
 button.sub:disabled{box-shadow:none}
+/* 큰 단락 속 소제목: 글자 길이만큼 굵은 밑줄. 단락 큰제목(h2)은 앞의 세로 막대 */
+h3,.today h2,.guide .foldhead strong,.guide .how h4{text-decoration:underline;text-decoration-color:#2f6b2f;text-decoration-thickness:4px;text-underline-offset:8px;padding-bottom:6px}
+/* 글자 단계: 큰제목 25px 가장 진하게 > 소제목 21px > 그 아래 제목 20px 가는 밑줄 > 아래 단추 18px */
+h2{font-size:25px;font-weight:800}
+h3,.today h2,.guide .foldhead strong{font-size:21px;font-weight:700}
+.guide .how h4{font-size:20px;text-decoration-thickness:2px}
+button.sub{font-size:18px}
+/* 글이 긴 큰제목은 한 줄에 들어가게 */
+h2.long{font-size:23px}
+
+/* 큰 단락: 바탕색으로 나누고 사이를 넓게 띄운다 */
+.zone{margin:32px -8px 0;padding:16px 10px 14px;border-radius:18px}
+.zone.farm{background:#e4edd6}
+.zone.info{background:#e1edf5}
+.zone.source{background:#eeebe2}
+.zone>h2{margin:0 0 14px;line-height:1.35}
+/* 같은 단락 안의 소제목 묶음: 흰 칸 */
+.group,.zone.farm .card:not(.warn):not(.sky):not(.ask){background:#fff;border:1px solid #c6d3b4;border-radius:14px;padding:12px 10px;margin:14px 0}
+.group>h3:first-child,.card>h3:first-child{margin:0 0 12px;line-height:1.35}
+.group>button:last-child,.group>.grid:last-child>button{margin-bottom:2px}
+.zone .plant{margin:0}
+/* 기록 방법 하나하나(글·음성·사진·영상)도 따로 묶는다 */
+.zone .guide .how{background:#f3f6ea;border:1px solid #d5dfc6;border-radius:12px;padding:10px;margin-top:14px}
+.guide .how h4{margin:0 0 6px;line-height:1.35}
+.guide .how p{line-height:1.5}
+.zone>.stepfold{margin:12px 0}
+.zone>p{margin:6px 0}
+.zone>a{display:block;padding:8px 2px;line-height:1.45}
+.zone+button{margin-top:22px}
+/* 기록 칸 제목: 이름표는 작고 연하게. 제목은 한 줄, 단계 바꾸기는 그 아래 오른쪽에 낮은 단추 */
+.guide>.foldhead{flex-wrap:wrap;row-gap:8px}
+.guide>.foldhead strong{width:100%}
+.guide>.foldhead strong .tag{font-size:17px;font-weight:400;color:#3d4639}
+.guide>.foldhead button.small{margin-left:auto;min-height:48px;padding:2px 14px}
+/* 아래 단계 단추(단계 바꾸기, 글 쓰기, 녹음하기, 사진 넣기 등)는 크기와 색을 하나로 맞춘다 */
+button.sub,.guide>.foldhead button.small{width:160px;max-width:100%;min-height:48px;margin-left:auto;margin-right:0;padding:2px 6px;font-size:20px;background:#fdf3d7;border-color:#8a6d1f;color:#4a3a0c;box-shadow:0 4px 0 #8a6d1f}
+button.sub{display:block}
+button.sub.on{background:#8a6d1f;color:#fff;box-shadow:0 4px 0 #4a3a0c}
+button.sub:disabled{box-shadow:none}
+/* 단계 바꾸기는 한 단계 위라서 오른쪽부터 3/4 폭 */
+.guide>.foldhead button.small{width:75%}
+/* 단계 바꾸기 안의 고르는 단추: 더 짧고(절반 폭) 다른 색(하늘색) */
+.guide>button.sub.gap{width:50%;padding:2px 0;background:#e6f0fa;border-color:#2d5f8a;color:#143650;box-shadow:0 4px 0 #2d5f8a}
+.guide>button.sub.gap.on{background:#2d5f8a;color:#fff;box-shadow:0 4px 0 #143650}
+/* 재배시작·재배마침은 붙여서, 어림 안내는 작은 글씨 */
+p.period{margin:4px 0}
+.field .hint{display:block;font-size:17px;font-weight:400;color:#3d4639}
