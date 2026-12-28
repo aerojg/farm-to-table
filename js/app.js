@@ -870,15 +870,15 @@
 
   // 단계별 짧은 질문. [저장 이름, 묻는 말, 보기 글 또는 고를 것]. 모두 안 적어도 된다.
   var QUESTIONS = {
-    "①": [["넓이", "넓이는 얼마쯤인가요?", "예: 3평"], ["햇빛", "햇빛은 얼마나 드나요?", ["하루 종일", "반나절", "조금"]], ["심는 까닭", "왜 심나요?", ""]],
-    "②": [["넣은 것", "무엇을 얼마나 넣었나요?", "예: 퇴비 한 포대"], ["두둑", "두둑(흙을 돋운 자리)은 얼마나 넓게 만들었나요?", ""]],
-    "③": [["고른 방법", "모종이나 씨는 어떻게 골랐나요?", ""], ["간격", "얼마나 띄어 심었나요?", "예: 한 뼘"]],
-    "④": [["얼마나", "얼마나 했나요?", ""], ["한 까닭", "왜 했나요?", ""]],
-    "⑤": [["거둔 양", "얼마나 땄나요?", ""], ["딴 방법", "어떻게 땄나요?", ["겉잎부터", "통째로"]], ["맛", "맛은 어땠나요?", ""]],
-    "⑥": [["모양", "어디가 어떤 모양인가요?", ""], ["한 일", "어떻게 했나요?", ""], ["그 뒤", "그 뒤 어떻게 됐나요?", ["나아짐", "그대로", "더 심해짐"]]],
-    "⑦": [["만든 것", "무엇을 만들었나요?", ""], ["맛", "맛은 어땠나요?", ""], ["함께 먹은 사람", "누구와 먹었나요?", ""]]
+    "①": [["넓이", "넓이는 얼마쯤인가요?", "예: 3평"], ["햇빛", "햇빛은 얼마나 드나요?", ["하루 종일", "반나절", "조금"]], ["심는 까닭", "왜 심나요?", "예: 쌈을 좋아해서"]],
+    "②": [["넣은 것", "무엇을 얼마나 넣었나요?", "예: 퇴비 한 포대"], ["두둑", "두둑(흙을 돋운 자리)은 얼마나 넓게 만들었나요?", "예: 한 걸음 너비"]],
+    "③": [["고른 방법", "모종이나 씨는 어떻게 골랐나요?", "예: 잎이 싱싱한 것"], ["간격", "얼마나 띄어 심었나요?", "예: 한 뼘"]],
+    "④": [["얼마나", "얼마나 했나요?", "예: 한 바가지"], ["한 까닭", "왜 했나요?", "예: 흙이 말라서"]],
+    "⑤": [["거둔 양", "얼마나 땄나요?", "예: 한 바구니"], ["딴 방법", "어떻게 땄나요?", ["겉잎부터", "통째로"]], ["맛", "맛은 어땠나요?", "예: 연하고 달다"]],
+    "⑥": [["모양", "어디가 어떤 모양인가요?", "예: 아랫잎에 구멍"], ["한 일", "어떻게 했나요?", "예: 그 잎을 땄다"], ["그 뒤", "그 뒤 어떻게 됐나요?", ["나아짐", "그대로", "더 심해짐"]]],
+    "⑦": [["만든 것", "무엇을 만들었나요?", "예: 쌈, 무침"], ["맛", "맛은 어땠나요?", "예: 연하고 달다"], ["함께 먹은 사람", "누구와 먹었나요?", "예: 가족"]]
   };
-  var TIP = "해 보니 어땠나요? (힘든 점, 요령)";
+  var TIP = "어땠나요?";
 
   // 단계별로 남기면 좋은 사진과 10초 영상
   var GUIDE = {
@@ -996,25 +996,28 @@
     var fromNotes = history.state && history.state.from === "notes";
     var differ = !!stepTitle(c, from);
     var key = differ ? c.id + ".differ." + from : c.id;
-    view.appendChild(button(backLabel(), function () { close(c.id); }));
-    view.appendChild(el("h1", c.name + (differ ? " 다른 점 적기" : " 글 쓰기")));
+    var title = el("h1", "", "rec-title");
+    title.appendChild(el("span", c.name, "crop-box"));
+    title.appendChild(document.createTextNode(" "));
+    title.appendChild(el("span", differ ? "다른 점 적기" : "글 쓰기", "rec-word"));
+    view.appendChild(title);
     var differBox = el("div"), shownFor = "";
     if (differ) view.appendChild(differBox);
     var saved = draft(key) || {};
     var step = stepTitle(c, saved.step) ? saved.step : (differ ? from : pre && pre.crop === c.id ? pre.step : "");
     var ans = saved.ans || {}, tip = saved.tip || "";
-    view.appendChild(el("h2", "1. 어느 단계입니까"));
+    view.appendChild(el("h2", "현재 경작 단계"));
     var row = el("div", "", "grid");
     var marks = [];
     var care = Array.isArray(saved.care) ? saved.care : [];
-    var careBox = el("div");
+    var openKey = "";   // 문답에서 펼친 줄. 한 번에 한 줄만 연다
     function keep() {
       var some = area.value || care.length || tip || Object.keys(ans).some(function (k) { return Object.keys(ans[k]).length; });
       draft(key, some ? { step: step, care: care, text: area.value, ans: ans, tip: tip } : null);
     }
     c.sections.forEach(function (sec) {
       var no = sec.title.charAt(0), name = pickName(c, no);
-      var b = button("", function () { step = no; markAll(); keep(); warn.hidden = true; refold(); });
+      var b = button("", function () { step = no; openKey = ""; markAll(); keep(); warn.hidden = true; refold(); });
       marks.push(function () {
         var on = step === no;
         b.textContent = (on ? "✓ " : "") + name;
@@ -1023,7 +1026,7 @@
       });
       row.appendChild(b);
     });
-    function markAll() { marks.forEach(function (m) { m(); }); careBox.hidden = step !== "④"; labelText(); ask(); about(); gate(); }
+    function markAll() { marks.forEach(function (m) { m(); }); ask(); about(); gate(); }
     // [✏ 다른 점 적기]로 들어왔을 때: 지금 고른 단계의 이름을 넣고, 그 단계의 안내를 여기서 다시 볼 수 있게 한다
     function about() {
       if (!differ || shownFor === step) return;
@@ -1038,77 +1041,75 @@
         sec.blocks.forEach(function (x) { block(body, c, x, method); });
       }));
     }
-    var labelText = function () {}, ask = function () {}, gate = function () {};
+    var ask = function () {}, gate = function () {};
     markAll();
     view.appendChild(row);
     var refold = foldPicker(row, function () { return step ? pickName(c, step) : ""; }, true);
-    // ④ 돌보기를 고르면 한 일을 고른다. 여러 개 고를 수 있고 글은 안 써도 된다.
-    careBox.appendChild(el("h3", "무엇을 했습니까"));
-    var how = el("div", "", "notice");
-    var steps = el("ul");
-    // 단계를 고르면 고르는 단추가 접히므로, 화면에 있는 단추 이름으로 안내한다
-    ["여러 개 골라도 됩니다.", "병·벌레는 [바꾸기]에서 ⑥을 고르세요."].forEach(function (t) { steps.appendChild(el("li", t)); });
-    how.appendChild(steps);
-    careBox.appendChild(how);
-    var careRow = el("div", "", "grid");
-    (c.careItems || []).forEach(function (item) {
-      var b = button("", function () {
-        var i = care.indexOf(item);
-        if (i < 0) care.push(item); else care.splice(i, 1);
-        mark(); keep(); warn.hidden = true;
-      });
-      function mark() {
-        var on = care.indexOf(item) >= 0;
-        b.textContent = (on ? "✓ " : "") + item;
-        b.className = on ? "on" : "";
-        b.setAttribute("aria-pressed", String(on));
-      }
-      mark(); careRow.appendChild(b);
-    });
-    careBox.appendChild(careRow);
-    view.appendChild(careBox);
-    var askBox = el("div");
-    view.appendChild(askBox);
-    // 단계를 고르기 전에는 글 칸과 [저장]을 두지 않는다
+    // 단계를 고르기 전에는 문답과 [저장]을 두지 않는다
     var need = el("p", "단계를 고르면 적는 칸이 나옵니다.", "note");
     view.appendChild(need);
-    var textHead = el("h2");
-    view.appendChild(textHead);
-    var lab = el("label", "", "field");
-    var labText = el("span");
-    lab.appendChild(labText);
+    var qa = el("div", "", "qa");
+    qa.appendChild(el("h2", "영농 상태 문답"));
+    var list = el("div", "", "items");
+    qa.appendChild(list);
+    view.appendChild(qa);
     var area = el("textarea");
-    area.rows = 6; area.value = saved.text || "";
-    area.oninput = keep;
-    lab.appendChild(area); view.appendChild(lab);
-    labelText = function () {
-      labText.textContent = step === "④" ? "글 (안 써도 됩니다)" : "글 (질문에 답했으면 안 써도 됩니다)";
-    };
-    labelText();
-    function line(parent, text, value, hintText, changed) {
-      var box = el("label", text, "field"), input = el("input");
-      input.type = "text"; input.maxLength = 100; input.value = value || ""; input.placeholder = hintText || "";
-      input.oninput = function () { changed(input.value); keep(); warn.hidden = true; };
-      box.appendChild(input); parent.appendChild(box);
+    area.rows = 4; area.value = saved.text || "";
+    area.setAttribute("aria-label", "더 적고 싶은 말");
+    area.placeholder = "예: 잎이 손바닥만 해졌다";
+    area.oninput = function () { keep(); warn.hidden = true; };
+    // 질문 한 줄: 이름과 적은 값, 오른쪽에 [적기]. 적은 것이 있으면 [고치기]
+    function item(key, name, value, body) {
+      var row = el("div", "", "item");
+      var head = el("div", "", "itemhead"), words = el("div", "", "itemtext"), val = el("span", "", "ival");
+      var open = openKey === key;
+      words.appendChild(el("span", name, "iname")); words.appendChild(val);
+      var b = button("", function () { openKey = open ? "" : key; ask(); }, "sub item-edit");
+      b.setAttribute("aria-expanded", String(open)); b.setAttribute("data-item", key);
+      function show() {
+        var v = value();
+        val.textContent = v || "안 적음";
+        b.textContent = (v ? "고치기 " : "적기 ") + (open ? "▲" : "▼");
+      }
+      show();
+      head.appendChild(words); head.appendChild(b); row.appendChild(head);
+      if (open) body(row, show);
+      list.appendChild(row);
     }
     ask = function () {
-      askBox.textContent = "";
-      textHead.textContent = "3. 더 쓰고 싶은 말";
+      list.textContent = "";
       if (!step) return;
       var mine = ans[step] || (ans[step] = {});
-      askBox.appendChild(el("h2", "2. 짧은 질문"));
-      askBox.appendChild(el("p", "안 적어도 됩니다", "note"));
-      QUESTIONS[step].forEach(function (q) {
-        function put(v) { if (v) mine[q[0]] = v; else delete mine[q[0]]; }
-        if (Array.isArray(q[2])) {
-          var picked = mine[q[0]] ? [mine[q[0]]] : [];
-          askBox.appendChild(el("p", q[1], "askq"));
-          var choices = chips(q[2], picked, true, function () { put(picked[0]); keep(); warn.hidden = true; });
-          choices.className = q[2].length === 3 ? "grid three" : "grid";
-          askBox.appendChild(choices);
-        } else line(askBox, q[1], mine[q[0]], q[2], put);
+      // ④ 돌보기를 고르면 한 일을 먼저 고른다. 여러 개 고를 수 있다
+      if (step === "④") item("care", "무엇을 했나요?", function () {
+        return (c.careItems || []).filter(function (x) { return care.indexOf(x) >= 0; }).join(", ");
+      }, function (row, show) {
+        var pick = chips(c.careItems || [], care, false, function () { show(); keep(); warn.hidden = true; });
+        row.appendChild(pick);
       });
-      line(askBox, TIP, tip, "", function (v) { tip = v; });
+      QUESTIONS[step].concat([["", TIP, "예: 아침에 주니 좋았다"]]).forEach(function (q) {
+        var isTip = !q[0];
+        var get = function () { return isTip ? tip : mine[q[0]] || ""; };
+        var put = function (v) { if (isTip) tip = v; else if (v) mine[q[0]] = v; else delete mine[q[0]]; };
+        item(isTip ? "tip" : q[0], q[1], get, function (row, show) {
+          if (Array.isArray(q[2])) {
+            var picked = get() ? [get()] : [];
+            var choices = chips(q[2], picked, true, function () { put(picked[0] || ""); show(); keep(); warn.hidden = true; });
+            choices.className = q[2].length === 3 ? "grid three" : "grid";
+            row.appendChild(choices);
+          } else {
+            var wrap = el("div", "", "field"), input = el("input");
+            input.type = "text"; input.maxLength = 100; input.value = get(); input.placeholder = q[2] || "";
+            input.setAttribute("aria-label", q[1]);
+            input.oninput = function () { put(input.value); show(); keep(); warn.hidden = true; };
+            wrap.appendChild(input); row.appendChild(wrap);
+          }
+        });
+      });
+      // 더 적고 싶은 말은 처음부터 열어 둔다
+      var free = el("div", "", "item"), box = el("div", "", "field");
+      free.appendChild(el("span", "더 적고 싶은 말", "iname"));
+      box.appendChild(area); free.appendChild(box); list.appendChild(free);
     };
     ask();
     var warn = el("p", "", "notice");
@@ -1118,7 +1119,7 @@
       var text = area.value.trim();
       if (!step) { tell("어느 단계인지 먼저 골라 주세요."); return; }
       var picked = step === "④" ? (c.careItems || []).filter(function (x) { return care.indexOf(x) >= 0; }) : [];
-      if (step === "④" && !picked.length) { tell("무엇을 했는지 하나 이상 골라 주세요."); return; }
+      if (step === "④" && !picked.length) { openKey = "care"; ask(); tell("무엇을 했는지 하나 이상 골라 주세요."); return; }
       var answers = {};
       QUESTIONS[step].forEach(function (q) {
         var v = ((ans[step] || {})[q[0]] || "").trim();
@@ -1137,7 +1138,8 @@
     }, "wide gap");
     view.appendChild(save);
     view.appendChild(warn);
-    gate = function () { need.hidden = !!step; textHead.hidden = lab.hidden = save.hidden = !step; };
+    bottomBar(view, function () { close(c.id); });
+    gate = function () { need.hidden = !!step; qa.hidden = save.hidden = !step; };
     gate();
   }
 
@@ -1299,7 +1301,7 @@
     var warn = el("p", "", "notice");
     warn.hidden = true; warn.setAttribute("role", "alert");
     function tell(t) { warn.textContent = t; warn.hidden = !t; }
-    view.appendChild(el("h2", "1. 어느 단계입니까"));
+    view.appendChild(el("h2", "현재 경작 단계"));
     var steps = chips(names, chosen, true, function () { tell(""); refold(); });
     view.appendChild(steps);
     var refold = foldPicker(steps, function () { return chosen[0] || ""; });
@@ -1511,7 +1513,7 @@
     warn.hidden = true; warn.setAttribute("role", "alert");
     function tell(t) { warn.textContent = t; warn.hidden = !t; }
 
-    view.appendChild(el("h2", "1. 어느 단계입니까"));
+    view.appendChild(el("h2", "현재 경작 단계"));
     var names = c.sections.map(function (x) { return pickName(c, x.title.charAt(0)); });
     var first = el("p", "", "notice first");
     var hint = firstHint(c, first);
