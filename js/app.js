@@ -734,9 +734,9 @@
       leavePart(part, season);
       openChosen(store);   // 고른 단추가 화면에 붙은 뒤에 그 아래에 [확인] 칸을 연다
     }
-    // ③ 새 기록. 단계는 자동으로 골라 두고, 글·음성·사진 화면에서 바꾼다
+    // ③ 기록 추가하기. 단계는 자동으로 골라 두고, 글·음성·사진 화면에서 바꾼다
     function addPart(season, today) {
-      var part = section("b-new", "새 기록");
+      var part = section("b-new", c.name + " 기록 추가하기");
       var notes = loadNotes(c.id);
       var step = guessStep(c, season, notes ? notes.list : [], today);
       var row = el("div", "", "grid three");
@@ -942,16 +942,33 @@
   }
 
   function recordKind(n) {
-    var kind = n.kind === "audio" ? "음성" : n.blob ? "사진" : n.video && !n.text ? "영상 표시" : "글";
-    // 글 기록은 '글' 대신 무엇을 남겼는지 보인다: 다른 점, 또는 ④에서 한 일
-    if (kind === "글" && n.differ) return "다른 점";
-    if (kind === "글" && n.care && n.care.length) return n.care[0] + (n.care.length > 1 ? " 외 " + (n.care.length - 1) : "");
-    return kind;
+    if (n.kind === "audio") return "음성" + (n.sec ? " " + clock(n.sec) : "");
+    if (n.blob) return "사진";
+    if (n.video && !n.text) return "영상 표시";
+    return n.differ ? "다른 점" : "글";
+  }
+  // 목록 셋째 줄: 적어 둔 설명이나 글의 첫 줄. 글이 없으면 한 일, 첫 답
+  function recordMemo(n) {
+    var answers = Object.keys(n.answers || {}).map(function (k) { return n.answers[k]; });
+    var said = (n.text || "").trim() || (n.care || []).join(", ") || answers[0] || n.tip || "";
+    return String(said).split("\n")[0];
   }
   function recordButton(c, n) {
     var title = stepTitle(c, n.step).split(" (")[0];
-    var b = button(dayName(n), function () { go("#" + c.id + "/note/" + encodeURIComponent(n.id)); }, "wide gap record");
-    b.appendChild(el("small", (title ? title + " · " : "") + recordKind(n)));
+    var tone = n.kind === "audio" ? "rec-voice" : n.blob ? "rec-photo" : "rec-text";
+    var b = button("", function () { go("#" + c.id + "/note/" + encodeURIComponent(n.id)); }, "wide gap record " + tone);
+    if (n.blob && n.kind !== "audio") {
+      var img = el("img", "", "thumb"), url = URL.createObjectURL(n.blob);
+      img.alt = "";
+      img.onload = img.onerror = function () { URL.revokeObjectURL(url); }; // 다 읽으면 바로 돌려준다
+      img.src = url;
+      b.appendChild(img);
+    }
+    var words = el("span", "", "words"), memo = recordMemo(n);
+    words.appendChild(el("span", dayName(n), "day"));
+    words.appendChild(el("small", (title ? title + " · " : "") + recordKind(n)));
+    if (memo) words.appendChild(el("small", memo, "memo"));
+    b.appendChild(words);
     return b;
   }
   function newestFirst(a, b) {
@@ -1187,8 +1204,7 @@
         list.appendChild(el("h2", "지난 기록 보기 (총 " + all.length + "건)", "long"));
         all.forEach(function (n) { list.appendChild(recordButton(c, n)); });
       } else if (s && loaded && !photoError) {
-        list.appendChild(el("p", season ? c.name + objectMark(c.name) + " 선택하였으나 저장된 기록은 없습니다."
-          : "아직 " + c.name + " 기록이 없습니다."));
+        list.appendChild(el("p", "남긴 글·사진·음성이 없습니다."));
       }
       list.appendChild(old);
       if (s) {
@@ -1202,7 +1218,7 @@
         list.appendChild(el("p", "기록은 이 기기의 이 브라우저에만 저장됩니다.", "note"));
       }
       list.appendChild(el("hr", "", "divide")); // 다른 화면으로 가는 단추는 기록 추가와 떼어 놓는다
-      list.appendChild(button(c.name + " 재배 정보 보기", function () { go("#" + c.id + "/info"); }, "wide gap"));
+      list.appendChild(button(c.name + " 재배 정보 참고하기", function () { go("#" + c.id + "/info"); }, "wide gap"));
     }
 
     paint();

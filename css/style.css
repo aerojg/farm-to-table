@@ -246,3 +246,11 @@ h1.rec-title .rec-word{color:#1f4a1f}
 .saywide{margin-top:24px}
 .faint::placeholder{color:#7d8576;font-weight:400;opacity:1}
 .grid.shoot{margin-top:20px}
+button.record{display:flex;align-items:center;gap:12px;text-align:left;justify-content:flex-start}
+button.record .thumb{flex:none;width:72px;height:72px;object-fit:cover;border-radius:10px}
+button.record .words{display:block;min-width:0;flex:1}
+button.record .day,button.record small{display:block}
+button.record .memo{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;font-weight:400}
+.b-recent button.record{gap:8px;padding-left:8px;padding-right:6px}
+.b-recent button.record .thumb{width:52px;height:52px}
+.b-recent button.record .day{white-space:nowrap}
