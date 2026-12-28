@@ -885,7 +885,7 @@
     "①": ["시작하기 전 자리", "자리를 천천히 둘러보기"],
     "②": ["넣기 전, 넣은 것, 일하는 손, 다 한 뒤", "흙 뒤집는 모습"],
     "③": ["모종 가까이, 심는 손, 다 심은 밭", "한 포기 심는 모습"],
-    "④": ["지난번과 같은 자리, 잎 가까이", "물 주는 모습"],
+    "④": ["지난번과 같은 자리, 작물 가까이", "물 주는 모습"],
     "⑤": ["따기 전, 따는 손, 담은 바구니", "잎 따는 손"],
     "⑥": ["손대기 전 가까이, 전체, 며칠 뒤", "잎 앞뒤 보여 주기"],
     "⑦": ["다 만든 요리, 차린 상", "만드는 모습"]
@@ -1429,19 +1429,24 @@
     view.appendChild(save);
     view.appendChild(warn);
 
-    // 저장하지 않은 녹음이 있으면 나가기 전에 묻는다
+    guardedBar(c, "저장하지 않은 녹음이 있습니다.", function () {
+      if (!stop.hidden) { finish(); return true; } // 녹음 중
+      return !!voice;
+    }, save, warn);
+  }
+
+  // 아래 [이전으로][처음으로]. 저장하지 않은 것이 있으면 나가기 전에 묻는다
+  function guardedBar(c, question, unsaved, save, warn) {
     function leave(go) {
-      var going = !stop.hidden; // 녹음 중
-      if (!voice && !going) { go(); return; }
-      if (going) finish();
       var bar = view.querySelector(".bottombar");
       if (bar.querySelector(".leaveask")) return;
+      if (!unsaved()) { go(); return; }
       var box = el("div", "", "leaveask");
       function back() { bar.removeChild(box); bar.classList.remove("asking"); }
-      box.appendChild(el("p", "저장하지 않은 녹음이 있습니다."));
+      box.appendChild(el("p", question));
       var pair = el("div", "", "grid");
       pair.appendChild(button("저장하기", function () { back(); save.click(); if (!warn.hidden) warn.scrollIntoView({ block: "center" }); }));
-      pair.appendChild(button("버리고 나가기", function () { voice = null; go(); }));
+      pair.appendChild(button("버리고 나가기", go));
       box.appendChild(pair);
       box.appendChild(button("계속 있기", back, "wide"));
       bar.classList.add("asking"); bar.appendChild(box);
@@ -1452,7 +1457,7 @@
     home.onclick = function () { leave(goHome); };
   }
 
-  // ── 내 기록: 사진. 용량이 커서 IndexedDB 에 담는다 ──
+// ── 내 기록: 사진. 용량이 커서 IndexedDB 에 담는다 ──
   var PHOTO_MAX = 2048;
 
   // 긴 쪽을 2048픽셀로 줄인다. 새로 그리므로 위치 정보 같은 촬영 정보가 남지 않는다.
@@ -1526,9 +1531,12 @@
 
   function photoAddScreen(c) {
     var fromNotes = history.state && history.state.from === "notes";
-    view.appendChild(button(backLabel(), function () { close(c.id); }));
-    view.appendChild(el("h1", c.name + " 사진 넣기"));
-    var step = "", care = [], pest = [], picture = null, busy = false, preview = "";
+    var title = el("h1", "", "rec-title");
+    title.appendChild(el("span", c.name, "crop-box"));
+    title.appendChild(document.createTextNode(" "));
+    title.appendChild(el("span", "사진 넣기", "rec-word"));
+    view.appendChild(title);
+    var step = "", picture = null, busy = false, preview = "";
     var warn = el("p", "", "notice");
     warn.hidden = true; warn.setAttribute("role", "alert");
     function tell(t) { warn.textContent = t; warn.hidden = !t; }
@@ -1538,30 +1546,24 @@
     var first = el("p", "", "notice first");
     var hint = firstHint(c, first);
     var chosen = pre && pre.crop === c.id ? [pickName(c, pre.step)] : [];
-    var extra = el("div");
+    var after = el("div"); // 사진을 고른 뒤에만 보인다
+    after.hidden = true;
+    // 앨범 사진은 다른 날 찍었을 수 있어 찍은 날을 묻는다
+    var today = iso(todayFromAddress().date);
+    var dayLab = el("label", "찍은 날", "field"), dayBox = el("input");
+    dayBox.type = "date"; dayBox.max = today;
+    dayLab.appendChild(dayBox); dayLab.hidden = true;
     function picked() {
       step = chosen.length ? chosen[0].charAt(0) : "";
-      care.length = 0; pest.length = 0; tell("");
-      extra.textContent = "";
-      if (step === "④") {
-        extra.appendChild(el("h3", "무엇의 사진입니까"));
-        extra.appendChild(el("p", "안 골라도 됩니다", "note"));
-        extra.appendChild(chips(c.careItems || [], care, false));
-      } else if (step === "⑥") {
-        extra.appendChild(el("h3", "어느 병해충입니까"));
-        extra.appendChild(el("p", "안 골라도 됩니다", "note"));
-        extra.appendChild(chips(c.pests.map(function (p) { return p.name; }).concat("잘 모름"), pest, true));
-      }
+      tell("");
       hint(step);
     }
     var stepRow = chips(names, chosen, true, function () { picked(); refold(); });
     view.appendChild(stepRow);
     var refold = foldPicker(stepRow, function () { return chosen[0] || ""; });
     view.appendChild(first);
-    view.appendChild(extra);
     picked();
 
-    view.appendChild(el("h2", "2. 사진"));
     var shown = el("div");
     function chooser(camera) {
       var input = el("input");
@@ -1571,7 +1573,8 @@
         var file = input.files[0];
         input.value = "";
         if (!file) return;
-        busy = true; picture = null; shown.textContent = "";
+        busy = true; picture = null; after.hidden = true;
+        dayLab.hidden = camera; dayBox.value = today; shown.textContent = "";
         shown.appendChild(el("p", "사진을 준비하고 있습니다.", "note"));
         tell("");
         shrink(file).then(function (p) {
@@ -1582,6 +1585,7 @@
           img.src = preview; img.alt = "고른 사진";
           f.appendChild(img); f.appendChild(el("figcaption", "고른 사진"));
           shown.appendChild(f);
+          after.hidden = false;
         }, function () {
           busy = false; shown.textContent = "";
           tell("이 사진은 열 수 없습니다. 다른 사진을 골라 주세요.");
@@ -1592,14 +1596,15 @@
     }
     var row = el("div", "", "grid");
     row.appendChild(chooser(true)); row.appendChild(chooser(false));
+    row.classList.add("shoot");
     view.appendChild(row);
-    view.appendChild(el("p", "[저장]을 눌러야 남습니다. 폰 앨범에는 안 남을 수 있습니다.", "note"));
     view.appendChild(shown);
+    after.appendChild(dayLab);
 
     var lab = el("label", "한 줄 설명 (안 써도 됩니다)", "field");
     var text = el("input");
-    text.type = "text"; text.maxLength = 100;
-    lab.appendChild(text); view.appendChild(lab);
+    text.type = "text"; text.maxLength = 100; text.placeholder = "예: 벌레 먹은 잎"; text.className = "faint";
+    lab.appendChild(text); after.appendChild(lab);
 
     var save = button("저장", function () {
       if (!step) { tell("어느 단계인지 먼저 골라 주세요."); return; }
@@ -1607,11 +1612,16 @@
       if (!picture) { tell("사진을 찍거나 골라 주세요."); return; }
       var store = loadNotes(c.id);
       if (!store) { tell("저장하지 못했습니다. 지난 기록을 읽지 못했습니다."); return; }
-      var date = todayFromAddress().date, season = ensureSeason(c, date);
+      var now = todayFromAddress().date, date = now;
+      if (!dayLab.hidden && dayBox.value) {
+        if (dayBox.value > today) { tell("찍은 날이 오늘보다 뒤입니다. 날짜를 확인해 주세요."); return; }
+        date = parseDay(dayBox.value) || now;
+      }
+      var season = ensureSeason(c, now);
       if (!season) { tell("저장하지 못했습니다. 저장 공간을 확인해 주세요."); return; }
       var item = {
         id: photoName(store, c.name, date), v: 1, crop: c.id, date: iso(date), made: Date.now(),
-        step: step, care: care.slice(), pest: pest[0] || "", text: text.value.trim(),
+        step: step, care: [], pest: "", text: text.value.trim(),
         season: season.id, updatedAt: Date.now(), plant: season.plant, blob: picture.blob, w: picture.w, h: picture.h
       };
       save.disabled = true;
@@ -1629,8 +1639,11 @@
         tell("저장하지 못했습니다. 저장 공간이 부족할 수 있습니다.");
       });
     }, "wide gap");
-    view.appendChild(save);
+    after.appendChild(save);
+    after.appendChild(el("p", "[저장]을 눌러야 남습니다. 폰 앨범에는 안 남을 수 있습니다.", "note"));
+    view.appendChild(after);
     view.appendChild(warn);
+    guardedBar(c, "저장하지 않은 사진이 있습니다.", function () { return busy || !!picture; }, save, warn);
   }
 
   // ── 전체 백업: 모든 회차·기록·사진을 zip 파일 하나로 (기록_백업_규격_v2) ──
