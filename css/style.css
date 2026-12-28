@@ -175,3 +175,29 @@ button.due{background:#fbe3cc;border-color:#b35c00;box-shadow:0 4px 0 #b35c00}
 .block.tools{background:#ecebe8}
 .block.about{background:#f3f2ee}
 .block.tools button.gap{margin-top:4px}
+
+section.zone[hidden]{display:none}
+button.start{font-size:22px}
+.block.b-name{background:#ecebe8}
+.block.b-photo{background:#f3f2ee}
+.block.b-start{background:#e4f0d8}
+.block.b-info{background:#eef6fb}
+.block.b-mine{background:#f6eddc}
+.block[hidden]{display:none}
+.block .home-head,.block figure,.block>button{margin-top:4px;margin-bottom:4px}
+.b-start>.zone.farm{margin:8px 0 0;padding:0;background:none}
+.b-photo figcaption{font-size:16px;letter-spacing:-.3px}
+.stagebox{background:#f3f8ec;border:1px solid #c6d3b4;border-radius:12px;padding:8px;margin:10px 0}
+.stagebox>button.gap,.stagebox>button.wide{margin-top:0;margin-bottom:4px}
+.stagebox>.card,.stagebox>.notice{margin:8px 0 0}
+.stagebox>.notice.chosen,.stagebox>.card{padding:10px 8px}
+.stagebox .answer{flex-wrap:nowrap;gap:8px}
+.stagebox .answer>button{padding-left:4px;padding-right:4px;min-width:0;flex:1 1 0;white-space:nowrap}
+.today.notice{padding-left:8px;padding-right:8px}
+.today p{letter-spacing:-.6px}
+.today button.info-sub{display:block;width:56%;min-height:56px;margin:10px 0 0 auto;padding:8px 4px;font-size:19px;white-space:nowrap;background:#fdf3d7;border:2px solid #8a6d1f;color:#3d2f0a;box-shadow:0 4px 0 #8a6d1f}
+.today ul{margin:8px 0 0;padding:0 0 0 17px;letter-spacing:-.6px}
+.today li{margin:8px 0 0}
+.today li::marker{font-size:1.2em}
+.today button.info-sub{width:82%;min-height:60px;margin:14px auto 0;font-size:20px}
+.today ul{padding-left:21px}

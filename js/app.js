@@ -271,7 +271,7 @@
 
   function fullDay(s) { var d = parseDay(s); return d ? d.getFullYear() + "년 " + label(d) : s; }
 
-  function plantBox(c, method) {
+  function plantBox(c, method, onlyPast) {
     var box = el("div", "", "plant");
     var asking = "", message = "", chosen = false, pending = null, photoCount = {}, myPhotos = [];
     var editing = "", pastOpen = false, olderOpen = false, dating = "";
@@ -401,12 +401,12 @@
       // 앞 단계에서 붙잡아 둔 안내는 버리고, 접어 두었으면 다시 편다
       try { localStorage.removeItem("ftt.guide." + c.id); localStorage.setItem("ftt.guide.fold", "0"); } catch (e) {}
       update(function (store) { setStage(store, c.name, todayFromAddress().date, x.stage, x.info); },
-        x.stage === "done" ? "재배를 마쳤습니다. 지난 재배에 남겼습니다." : "저장했습니다");
+        x.stage === "done" ? "재배를 마쳤습니다. 지난 기록에 남겼습니다." : "저장했습니다");
     }
     var ASK_TEXT = {
       prep: "[확인]을 누르면 밭 준비부터 기록할 수 있습니다.",
       planted: "[확인]을 누르면 저장됩니다.", harvest: "[확인]을 누르면 저장됩니다.",
-      done: "[확인]을 누르면 재배를 마치고 지난 재배에 남깁니다."
+      done: "[확인]을 누르면 재배를 마치고 지난 기록에 남깁니다."
     };
     // 누른 단추 바로 아래에 묻는 칸을 연다
     function stageForm(parent, stage, store, again) {
@@ -455,8 +455,10 @@
       var open = /^(?:stage|again|new|ended):(.+)$/.exec(asking);
       var saved = stageOf(store), now = open ? open[1] : pending ? pending.stage : saved;
       box.appendChild(el("h3", "지금 어느 단계인가요?"));
+      var growing = !!currentSeason(store);
       STAGES.forEach(function (x) {
         var stage = x[0], on = now === stage;
+        if (stage === "done" && !growing) return;
         var b = button((on ? "✓ " : "") + x[1], function () {
           editing = ""; message = ""; chosen = false; pending = null;
           // 고른 단추를 다시 누르면 [확인]·[선택 취소] 칸이 다시 열린다
@@ -468,10 +470,14 @@
           paint();
         }, "wide gap" + (on ? " on" : ""));
         b.setAttribute("aria-pressed", String(on));
-        box.appendChild(b);
-        if (asking === "stage:" + stage) stageForm(box, stage, store, false);
-        if (asking === "again:" + stage) stageForm(box, stage, store, true);
-        if (asking === "new:" + stage) stageForm(box, stage, store, false);
+        // 단추마다 칸을 나누고, 누른 단추의 칸 안에서 입력과 [확인]이 열린다
+        var cell = el("div", "", "stagebox");
+        cell.setAttribute("data-stage", stage);
+        box.appendChild(cell);
+        cell.appendChild(b);
+        if (asking === "stage:" + stage) stageForm(cell, stage, store, false);
+        if (asking === "again:" + stage) stageForm(cell, stage, store, true);
+        if (asking === "new:" + stage) stageForm(cell, stage, store, false);
         if (asking === "ended:" + stage) {
           var form = el("div", "", "card ask");
           form.appendChild(el("p", "마친 재배가 있습니다. 어느 쪽인가요?"));
@@ -484,7 +490,7 @@
             asking = "new:" + stage; paint();
           }, "wide gap"));
           form.appendChild(button("그만두기", function () { asking = ""; paint(); }, "wide gap"));
-          box.appendChild(form);
+          cell.appendChild(form);
         }
       });
     }
@@ -500,7 +506,7 @@
       update(function (store) { clearStage(store, records); }, "선택을 취소했습니다.\n다시 골라 주세요.");
     }
     // 고른 뒤에 보이는 칸: 안내 말, 오른쪽에 [확인] [선택 취소]
-    function chosenBox(store) {
+    function chosenBox(store, parent) {
       var note = el("div", "", "notice chosen");
       // 저장하기 전에 어떤 날짜인지 보여 준다
       if (pending && (pending.stage === "planted" || pending.stage === "harvest")) {
@@ -527,7 +533,7 @@
         }));
         note.appendChild(row);
       }
-      box.appendChild(note);
+      parent.appendChild(note);
     }
     // 수확 중인데 심은 날을 모른다고 저장한 뒤, 알게 되면 바로 넣는다
     function addDay(card, today) {
@@ -559,6 +565,12 @@
       box.textContent = "";
       var today = todayFromAddress().date;
       var store = loadSeasons(c), season = currentSeason(store), before = pastSeasons(store);
+      // [지난 기록] 화면에서는 지난 농사 카드만 그린다
+      if (onlyPast) {
+        if (message) { var said = el("p", message, "notice"); said.setAttribute("role", "status"); box.appendChild(said); }
+        past(before, false);
+        return;
+      }
       var p = season && season.plant && parseDay(season.plant.date) ? season.plant : null;
       if (store) {
         stages(store);
@@ -567,7 +579,8 @@
         while (box.firstChild) group.appendChild(box.firstChild);
         box.appendChild(group);
       }
-      if (store && (pending || (chosen && stageOf(store)))) chosenBox(store);
+      if (store && (pending || (chosen && stageOf(store))))
+        chosenBox(store, box.querySelector('[data-stage="' + (pending ? pending.stage : stageOf(store)) + '"]') || box);
       else if (message) {
         var note = el("p", message, "notice");
         note.setAttribute("role", "status");
@@ -650,7 +663,6 @@
         box.appendChild(card);
         if (guide && infoFirst) box.appendChild(guide);
       }
-      past(before, !!season && !!(p || season.harvesting));
       if (box.onpaint) box.onpaint();
     }
     // 기록 화면에서 돌아오면 그사이 생긴 회차와 기록을 다시 읽는다
@@ -887,7 +899,7 @@
   // 글·사진 화면의 돌아가기 단추 이름: 들어온 곳에 맞춘다
   function backLabel() {
     var h = history.state || {};
-    return h.from === "notes" ? "← 내 기록으로" : h.home ? "← 처음으로" : "← 작물로";
+    return h.from === "notes" ? "← 내 기록으로" : h.from === "info" ? "← 재배 정보로" : h.home ? "← 처음으로" : "← 작물로";
   }
 
   // 단계 고르는 단추의 짧은 이름 (두 줄로 넘어가지 않게)
@@ -1089,6 +1101,8 @@
     var list = el("div");
     view.appendChild(list);
     var photos = [], photoError = false, loaded = false;
+    var old = plantBox(c, savedMethod(c), true);
+    old.refresh();
 
     function paint() {
       list.textContent = "";
@@ -1114,6 +1128,7 @@
         list.appendChild(el("p", season ? c.name + objectMark(c.name) + " 선택하였으나 저장된 기록은 없습니다."
           : "아직 " + c.name + " 기록이 없습니다."));
       }
+      list.appendChild(old);
       if (s) {
         list.appendChild(el("h2", "기록 추가하기"));
         // 남기는 방법 세 단추는 한 줄에, 방법마다 다른 색 (작물 화면의 같은 단추와 같은 색)
@@ -1125,7 +1140,7 @@
         list.appendChild(el("p", "기록은 이 기기의 이 브라우저에만 저장됩니다.", "note"));
       }
       list.appendChild(el("hr", "", "divide")); // 다른 화면으로 가는 단추는 기록 추가와 떼어 놓는다
-      list.appendChild(button(c.name + " 재배 영농정보 보기", function () { go("#" + c.id); }, "wide gap"));
+      list.appendChild(button(c.name + " 재배 정보 보기", function () { go("#" + c.id + "/info"); }, "wide gap"));
     }
 
     paint();
@@ -1998,7 +2013,7 @@
     box.appendChild(el("p", "작물 심기부터 거두어 먹기까지 알려 드리고, 내 텃밭 일을 기록하는 앱입니다."));
     var ul = el("ul");
     [["지금 심을 작물과 할 일"],
-     ["작물 " + count + "가지 키우는 법", "(작물 수는 계속 늘려 갈 예정입니다)"],
+     ["작물별 재배 방법", "(작물 수는 계속 늘려 갈 예정입니다)"],
      ["사진과 글로 남기는 내 기록"],
      ["텃밭 지역 날씨와 농사 주의사항", "(지금은 충주시만 보이며, 전국으로 넓힐 예정입니다)"]
     ].forEach(function (x) {
@@ -2008,6 +2023,7 @@
     });
     box.appendChild(ul);
     box.appendChild(el("p", "무료이며 로그인이 없습니다. 기록은 내 폰에만 저장됩니다."));
+    box.appendChild(el("p", "작물과 벌레 사진은 공공누리 제1유형 자료입니다.", "note"));
     box.appendChild(button("앱 시작하기", onStart, "wide on"));
     return box;
   }
@@ -2017,17 +2033,16 @@
     var r = classify([c], today), box = el("div", "", "notice today");
     box.appendChild(el("h2", "지금 해야 할 농사 준비"));
     function say(head, more) {
-      box.appendChild(el("strong", head));
-      if (more) box.appendChild(el("p", more));
+      var ul = el("ul");
+      ul.appendChild(el("li", head));
+      if (more) ul.appendChild(el("li", more));
+      box.appendChild(ul);
     }
-    var left = function (d) { return " (" + Math.round((d - today) / 86400000) + "일 남음)"; };
-    if (r.plant.length) say("오늘(" + label(today) + ")은 심는 때입니다.",
-      "심는 방법: " + r.plant[0].methods.join(", "));
-    else if (r.prep.length) say("지금 밭을 준비해요.",
-      "심는 때: " + label(r.prep[0].start) + "부터" + left(r.prep[0].start));
-    else if (r.next) say("오늘(" + label(today) + ")은 심는 철이 아닙니다.",
-      "다음 준비: " + label(r.next.date) + "부터 밭 준비" + left(r.next.date));
-    else say("심는 때는 확인 중입니다.");
+    var now = "오늘(" + label(today) + ")은 ";
+    if (r.plant.length) say(now + "심는 때임", "심는 방법은 " + r.plant[0].methods.join(", "));
+    else if (r.prep.length) say(now + "밭 준비할 때임", "오는 " + label(r.prep[0].start) + "부터 심기 시작");
+    else if (r.next) say(now + "심는 철이 아님", "오는 " + label(r.next.date) + "부터 밭 준비 시작");
+    else say("심는 때는 확인 중임");
     return box;
   }
 
@@ -2279,20 +2294,18 @@
     return box;
   }
 
-  function cropScreen(c, method) {
-    method = method || savedMethod(c);
-    app.appendChild(backButton());
-    var head = el("div", "", "home-head crop-head");
-    head.appendChild(el("h1", c.name));
-    app.appendChild(head);
-    app.appendChild(c.photo ? figure(c.photo) : el("p", "수확 사진은 준비 중입니다.", "note"));
-    app.appendChild(todayBox(c, todayFromAddress().date));
+  // 화면 아래에 고정한 이동 단추. 스크롤해도 보인다
+  function bottomBar(parent, back) {
+    var bar = el("nav", "", "bottombar");
+    if (back) bar.appendChild(button("이전", back));
+    bar.appendChild(button("처음으로", function () { location.hash = ""; }));
+    parent.appendChild(bar);
+  }
 
-    // 내가 남기는 것
-    app.appendChild(el("h2", "나의 영농 상황"));
+  // 모종·씨앗 고르기
+  function methodGroup(c, method, redraw) {
     var how = el("div", "", "group");
     how.appendChild(el("h3", "어떻게 심었나요?"));
-    app.appendChild(how);
     var pick = el("div", "", "grid");
     c.methods.forEach(function (m) {
       var on = m.key === method;
@@ -2300,32 +2313,81 @@
       b.type = "button"; b.setAttribute("aria-pressed", String(on));
       b.onclick = function () {
         try { localStorage.setItem("ftt.method." + c.id, m.key); } catch (e) {}
-        var y = window.scrollY;
-        app.textContent = ""; cropScreen(c, m.key); window.scrollTo(0, y);
+        redraw(m.key);
       };
       pick.appendChild(b);
     });
     how.appendChild(pick);
+    return how;
+  }
+
+  // B 작물 화면. 키우기 전에는 [기록 시작하기]를 눌러야 상황을 고르는 칸이 열린다
+  function cropScreen(c, method, keepOpen) {
+    method = method || savedMethod(c);
+    function panel(kind, node) {
+      var box = el("section", "", "block " + kind);
+      if (node) box.appendChild(node);
+      app.appendChild(box);
+      return box;
+    }
+    var head = el("div", "", "home-head crop-head");
+    head.appendChild(el("h1", c.name));
+    panel("b-name", head);
+    panel("b-photo", c.photo ? figure(c.photo) : el("p", "수확 사진은 준비 중입니다.", "note"));
+    var soon = todayBox(c, todayFromAddress().date);
+    app.appendChild(soon);
+
+    var open = !!keepOpen;
+    var startBtn = button("", function () { open = !open; show(); }, "wide gap on start");
+    var mine = el("section", "", "zone farm");
+    mine.appendChild(el("h2", "나의 영농 상황"));
+    mine.appendChild(methodGroup(c, method, function (key) {
+      var y = window.scrollY;
+      app.textContent = ""; cropScreen(c, key, open); window.scrollTo(0, y);
+    }));
     var planted = plantBox(c, method);
-    app.appendChild(planted);
-    // 고른 단계도 남긴 기록도 없으면 볼 것이 없으므로 [내 기록 보기]를 감춘다
-    var mineBtn = button("📒 내 기록 보기", function () { go("#" + c.id + "/notes"); }, "wide gap my-records");
+    mine.appendChild(planted);
+    var mineBtn = button("", function () { go("#" + c.id + "/notes"); }, "wide gap my-records");
+    var started = false;
+    var infoBtn = button("📖 재배 정보 참고하기", function () { infoAt = 0; go("#" + c.id + "/info"); }, "info-sub");
+    soon.appendChild(infoBtn);
+    var mineSec = null;
+    function showMine(on) { mineBtn.hidden = !on; if (mineSec) mineSec.hidden = !on; }
+    function show() {
+      startBtn.hidden = started;
+      startBtn.textContent = open ? "기록 시작하기 접기 ▲" : "기록 시작하기 ▼";
+      startBtn.setAttribute("aria-expanded", String(open));
+      mine.hidden = !started && !open;
+      mine.firstChild.hidden = !started; // 시작 전에는 "나의 영농 상황" 제목을 뺀다
+    }
     planted.onpaint = function () {
       var store = loadSeasons(c), notes = loadNotes(c.id);
-      var has = !store || !notes || !!currentSeason(store) || notes.list.length > 0;
-      mineBtn.hidden = !has;
-      if (!has) photoList(c.id).then(function (found) { if (found.length) mineBtn.hidden = false; },
-        function () { mineBtn.hidden = false; });
+      started = !store || !!currentSeason(store);
+      if (started) open = true; // 방금 마치거나 취소해도 안내 말이 보이게 열어 둔다
+      show();
+      mineBtn.textContent = started ? "📒 내 기록 보기" : "📒 지난 기록";
+      var has = started || !notes || notes.list.length > 0 || pastSeasons(store).length > 0;
+      showMine(has);
+      if (!has) photoList(c.id).then(function (found) { if (found.length) showMine(true); },
+        function () { showMine(true); });
     };
+    panel("b-start", startBtn).appendChild(mine);
+    mineSec = panel("b-mine", mineBtn);
+    bottomBar(app);
     planted.onpaint();
-    app.appendChild(mineBtn);
+  }
 
-    // 보고 배우는 것
-    app.appendChild(el("h2", "영농정보(텃밭에서 밥상까지)", "long"));
+  // R 재배 정보. 모양은 R 차례에 다듬는다
+  var infoAt = 0;
+  function infoScreen(c, method) {
+    view.appendChild(el("h1", c.name + " 재배 정보"));
+    if (c.methods.length > 1) view.appendChild(methodGroup(c, method, function () {
+      infoAt = window.scrollY; shown = null; render();
+    }));
     var groups = photoGroups(c, method);
     c.sections.forEach(function (s) {
       var g = groups.filter(function (x) { return x.title === s.title; })[0];
-      app.appendChild(stepFold(c.id + s.title.charAt(0), s.title, function (body) {
+      view.appendChild(stepFold(c.id + s.title.charAt(0), s.title, function (body) {
         if (g) body.appendChild(button("사진 " + g.list.length + "장", function () {
           go("#" + c.id + "/photo/" + encodeURIComponent(g.step) + "/0");
         }, "small"));
@@ -2339,24 +2401,11 @@
         }
       }));
     });
-    if (groups.length) app.appendChild(button("단계별 사진 모아 보기", function () { go("#" + c.id + "/photos"); }, "wide gap"));
-    app.appendChild(el("h2", "출처와 확인 날짜"));
-    app.appendChild(el("p", "확인한 날: " + c.checked));
-    c.sources.forEach(function (l) { app.appendChild(link(l[0], l[1])); });
-    zones(["farm", "info", "source"]);
-    app.appendChild(backButton());
-  }
-
-  // 큰제목(h2)마다 그 아래 내용을 한 바탕색 칸으로 묶는다
-  function zones(names) {
-    var zone = null, n = 0;
-    Array.prototype.slice.call(app.children).forEach(function (child) {
-      if (child.tagName === "H2") {
-        zone = el("section", "", "zone " + names[n++]);
-        app.insertBefore(zone, child);
-      }
-      if (zone) zone.appendChild(child);
-    });
+    if (groups.length) view.appendChild(button("단계별 사진 모아 보기", function () { go("#" + c.id + "/photos"); }, "wide gap"));
+    view.appendChild(el("h2", "출처와 확인 날짜"));
+    view.appendChild(el("p", "확인한 날: " + c.checked));
+    c.sources.forEach(function (l) { view.appendChild(link(l[0], l[1])); });
+    bottomBar(view, function () { close(c.id); });
   }
 
   // 단계별 그림·사진 목록. 사진이 없는 단계는 담지 않는다.
@@ -2379,6 +2428,7 @@
   // 화면을 옮긴다. 폰의 뒤로 가기로도 돌아올 수 있게 방문 기록을 남긴다.
   function go(hash) {
     if (location.hash.indexOf("/") < 0) readingAt = window.scrollY;
+    else if (location.hash.split("/")[1] === "info") infoAt = window.scrollY;
     history.pushState({ ftt: true, from: location.hash.split("/")[1] || "", home: !location.hash.slice(1) }, "", hash);
     render();
   }
@@ -2420,7 +2470,7 @@
   }
 
   function galleryScreen(c, method) {
-    view.appendChild(button("← 작물로", function () { close(c.id); }));
+    view.appendChild(button(backLabel(), function () { close(c.id); }));
     view.appendChild(el("h1", c.name + " 사진 모아보기"));
     photoGroups(c, method).forEach(function (g) {
       view.appendChild(el("h2", g.title));
@@ -2437,7 +2487,7 @@
   function render() {
     var part = location.hash.slice(1).split("/");
     var c = crops.filter(function (x) { return x.id === part[0]; })[0];
-    var over = !!c && ["photos", "photo", "notes", "note", "write", "photoadd", "voiceadd"].indexOf(part[1]) >= 0;
+    var over = !!c && ["info", "photos", "photo", "notes", "note", "write", "photoadd", "voiceadd"].indexOf(part[1]) >= 0;
     var backup = !c && part[0] === "backup";
     var intro = part[0] === "intro" || (!part[0] && !introSeen());
     var key = c ? c.id : backup ? "backup" : intro ? "intro" : "";
@@ -2460,7 +2510,8 @@
     app.hidden = over; view.hidden = !over;
     if (over) {
       var method = savedMethod(c);
-      if (part[1] === "notes") notesScreen(c);
+      if (part[1] === "info") infoScreen(c, method);
+      else if (part[1] === "notes") notesScreen(c);
       else if (part[1] === "note") noteScreen(c, decodeURIComponent(part[2] || ""));
       else if (part[1] === "photoadd") photoAddScreen(c);
       else if (part[1] === "voiceadd") voiceAddScreen(c);
@@ -2468,7 +2519,7 @@
       else if (part[1] === "photo") {
         if (!photoScreen(c, method, decodeURIComponent(part[2] || ""), Number(part[3]) || 0)) galleryScreen(c, method);
       } else galleryScreen(c, method);
-      window.scrollTo(0, 0);
+      window.scrollTo(0, part[1] === "info" ? infoAt : 0);
     } else if (c) window.scrollTo(0, readingAt);
   }
 
