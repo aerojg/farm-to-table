@@ -681,6 +681,25 @@
       }
       return list;
     }
+    // [바꾸기] 맨 아래: 내 작물에서 빼기. 빼면 첫 화면의 "새로 키울 작물 고르기"에 다시 나온다.
+    // 기록이 있으면 지우지 않고 마친 재배로 옮긴다
+    function leavePart(parent, season) {
+      var kept = records(season.id);
+      var question = kept
+        ? "지금 키우는 작물에서 뺄까요?\n기록은 지우지 않고\n[수확 마무리]로 남깁니다."
+        : "지금 키우는 작물에서 뺄까요?\n적어 둔 내용은 사라집니다.";
+      if (confirmBox(parent, "leave", question, "뺍니다", function () {
+        changing = false; editRow = "";
+        update(function (store) {
+          if (kept) setStage(store, c.name, todayFromAddress().date, "done", {});
+          else clearStage(store, records);
+        }, kept ? "지금 키우는 작물에서 뺐습니다. 기록은 지난 기록에 남겼습니다." : "지금 키우는 작물에서 뺐습니다.");
+      })) return;
+      parent.appendChild(button("지금 키우는 작물에서 빼기", function () {
+        asking = "leave"; editRow = ""; pending = null; chosen = false; typed = null; message = "";
+        paint();
+      }, "sub leave"));
+    }
     // ② 지금 상황 한 줄과 [바꾸기]
     function statusPart(store, season, today) {
       var p = season.plant && parseDay(season.plant.date) ? season.plant : null;
@@ -712,6 +731,7 @@
       if (message && !pending && !chosen) say2(part);
       if (!changing) return;
       part.appendChild(itemList(store, season, p, today));
+      leavePart(part, season);
       openChosen(store);   // 고른 단추가 화면에 붙은 뒤에 그 아래에 [확인] 칸을 연다
     }
     // ③ 새 기록. 단계는 자동으로 골라 두고, 글·음성·사진 화면에서 바꾼다
