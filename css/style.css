@@ -240,3 +240,7 @@ h1.rec-title .rec-word{color:#1f4a1f}
 .b-status>button.sub.leave{display:block;width:auto;min-height:56px;margin:12px 0 0 auto;padding:2px 14px;font-size:18px;white-space:nowrap}
 .b-status>p.notice{white-space:pre-line}
 .qa input::placeholder,.qa textarea::placeholder{color:#7d8576;font-weight:400;opacity:1}
+.bottombar.asking{flex-direction:column;gap:0}
+.bottombar.asking>button{display:none}
+.leaveask p{margin:2px 0 8px;font-weight:700;text-align:center}
+.saywide{margin-top:24px}

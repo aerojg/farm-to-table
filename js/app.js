@@ -1294,8 +1294,11 @@
 
   function voiceAddScreen(c) {
     var fromNotes = history.state && history.state.from === "notes";
-    view.appendChild(button(backLabel(), function () { close(c.id); }));
-    view.appendChild(el("h1", c.name + " 음성 녹음"));
+    var title = el("h1", "", "rec-title");
+    title.appendChild(el("span", c.name, "crop-box"));
+    title.appendChild(document.createTextNode(" "));
+    title.appendChild(el("span", "음성 녹음", "rec-word"));
+    view.appendChild(title);
     var names = c.sections.map(function (x) { return pickName(c, x.title.charAt(0)); });
     var chosen = pre && pre.crop === c.id ? [pickName(c, pre.step)] : [];
     var warn = el("p", "", "notice");
@@ -1306,8 +1309,7 @@
     view.appendChild(steps);
     var refold = foldPicker(steps, function () { return chosen[0] || ""; });
 
-    view.appendChild(el("h2", "2. 녹음"));
-    var say = el("p", "[녹음하기]를 누르고 말씀하세요. 1분까지 담깁니다.");
+    var say = el("p", "[녹음하기]를 누르고 말씀하세요. 1분까지 담깁니다.", "saywide");
     say.setAttribute("role", "status");
     var voice = null, sec = 0, rec = null, stream = null, timer = 0, asking = false, preview = "", shown = el("div");
     // 녹음해 둔 것이 있으면 버리기 전에 한 번 묻는다
@@ -1369,7 +1371,7 @@
           sec = Math.min(VOICE_MAX, Math.max(1, Math.round((Date.now() - began) / 1000)));
           voice = new Blob(parts, { type: (rec.mimeType || "audio/webm").split(";")[0] });
           stop.hidden = true; start.hidden = false; start.textContent = "● 다시 녹음";
-          lab.hidden = save.hidden = false;
+          save.hidden = false;
           say.textContent = "녹음했습니다 (" + clock(sec) + "). 들어 보고 [저장]을 누르세요.";
           if (preview) URL.revokeObjectURL(preview);
           preview = URL.createObjectURL(voice); urls.push(preview);
@@ -1378,7 +1380,7 @@
         rec.start();
         voice = null; shown.textContent = "";
         start.hidden = true; stop.hidden = false;
-        lab.hidden = save.hidden = true; // 녹음 중에는 마치기 단추만 남긴다
+        save.hidden = true; // 녹음 중에는 마치기 단추만 남긴다
         say.textContent = "녹음하고 있습니다 · 0:00 / 1:00";
         timer = setInterval(function () {
           var t = Math.floor((Date.now() - began) / 1000);
@@ -1395,11 +1397,6 @@
       });
     }
 
-    var lab = el("label", "한 줄 설명 (안 써도 됩니다)", "field");
-    var text = el("input");
-    text.type = "text"; text.maxLength = 100;
-    lab.appendChild(text); view.appendChild(lab);
-
     var save = button("저장", function () {
       var step = chosen.length ? chosen[0].charAt(0) : "";
       if (!step) { tell("어느 단계인지 먼저 골라 주세요."); return; }
@@ -1413,7 +1410,7 @@
       var item = {
         id: newId(store.pseq, c.name, "음성", date) + (/mp4/.test(voice.type) ? ".m4a" : ".webm"),
         v: 1, kind: "audio", crop: c.id, date: iso(date), made: Date.now(), updatedAt: Date.now(),
-        step: step, care: [], pest: "", text: text.value.trim(), season: season.id, plant: season.plant, blob: voice, sec: sec
+        step: step, care: [], pest: "", text: "", season: season.id, plant: season.plant, blob: voice, sec: sec
       };
       save.disabled = true;
       if (!saveNotes(c.id, store)) { save.disabled = false; tell("저장하지 못했습니다. 저장 공간을 확인해 주세요."); return; }
@@ -1428,8 +1425,31 @@
         tell("저장하지 못했습니다. 저장 공간을 확인해 주세요.");
       });
     }, "wide gap");
+    save.hidden = true; // 녹음을 마친 뒤에만 보인다
     view.appendChild(save);
     view.appendChild(warn);
+
+    // 저장하지 않은 녹음이 있으면 나가기 전에 묻는다
+    function leave(go) {
+      var going = !stop.hidden; // 녹음 중
+      if (!voice && !going) { go(); return; }
+      if (going) finish();
+      var bar = view.querySelector(".bottombar");
+      if (bar.querySelector(".leaveask")) return;
+      var box = el("div", "", "leaveask");
+      function back() { bar.removeChild(box); bar.classList.remove("asking"); }
+      box.appendChild(el("p", "저장하지 않은 녹음이 있습니다."));
+      var pair = el("div", "", "grid");
+      pair.appendChild(button("저장하기", function () { back(); save.click(); if (!warn.hidden) warn.scrollIntoView({ block: "center" }); }));
+      pair.appendChild(button("버리고 나가기", function () { voice = null; go(); }));
+      box.appendChild(pair);
+      box.appendChild(button("계속 있기", back, "wide"));
+      bar.classList.add("asking"); bar.appendChild(box);
+    }
+    bottomBar(view, function () { leave(function () { close(c.id); }); });
+    var home = view.querySelector(".bottombar").lastChild;
+    var goHome = home.onclick;
+    home.onclick = function () { leave(goHome); };
   }
 
   // ── 내 기록: 사진. 용량이 커서 IndexedDB 에 담는다 ──
