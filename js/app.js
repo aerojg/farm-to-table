@@ -2797,44 +2797,23 @@
     return b;
   }
 
-  // 크게 보기: #작물/photo/단계번호/순번
-  function photoScreen(c, method, step, n) {
-    var g = photoGroups(c, method).filter(function (x) { return x.step === step; })[0];
-    if (!g || !g.list[n]) return false;
-    var x = g.list[n];
-    function move(k) {
-      history.replaceState(history.state, "", "#" + c.id + "/photo/" + encodeURIComponent(step) + "/" + k);
-      render();
-    }
-    view.appendChild(button("닫기", function () { close(c.id); }));
-    view.appendChild(el("h2", g.title.split(":")[0] + " · " + (n + 1) + "/" + g.list.length));
-    var f = figure(x);
-    f.insertBefore(el("p", x.alt), f.lastChild);
-    view.appendChild(f);
-    if (g.list.length > 1) {
-      var row = el("div", "", "grid");
-      var prev = button("이전", function () { move(n - 1); });
-      var next = button("다음", function () { move(n + 1); });
-      prev.disabled = n === 0; next.disabled = n === g.list.length - 1;
-      row.appendChild(prev); row.appendChild(next);
-      view.appendChild(row);
-    }
-    return true;
-  }
-
+  // 단계별 그림·사진. 앞 단계에 나온 것은 다시 싣지 않는다
   function galleryScreen(c, method) {
-    view.appendChild(button(backLabel(), function () { close(c.id); }));
-    view.appendChild(el("h1", c.name + " 그림·사진 모아보기"));
+    var title = el("h1", "", "rec-title");
+    title.appendChild(el("span", c.name, "crop-box"));
+    title.appendChild(document.createTextNode(" "));
+    title.appendChild(el("span", "그림·사진", "rec-word"));
+    view.appendChild(title);
+    var seen = {};
     photoGroups(c, method).forEach(function (g) {
-      view.appendChild(el("h2", g.title));
-      g.list.forEach(function (x, n) {
-        var f = figure(x);
-        f.appendChild(button("크게 보기", function () {
-          go("#" + c.id + "/photo/" + encodeURIComponent(g.step) + "/" + n);
-        }));
-        view.appendChild(f);
-      });
+      var list = g.list.filter(function (x) { var fresh = !seen[x.src]; seen[x.src] = true; return fresh; });
+      if (!list.length) return;
+      var card = el("div", "", "card rows gallery");
+      card.appendChild(el("h3", g.title));
+      list.forEach(function (x) { card.appendChild(figure(x)); });
+      view.appendChild(card);
     });
+    bottomBar(view, function () { close(c.id); });
   }
 
   function render() {
@@ -2869,9 +2848,7 @@
       else if (part[1] === "photoadd") photoAddScreen(c);
       else if (part[1] === "voiceadd") voiceAddScreen(c);
       else if (part[1] === "write") writeScreen(c, decodeURIComponent(part[2] || ""));
-      else if (part[1] === "photo") {
-        if (!photoScreen(c, method, decodeURIComponent(part[2] || ""), Number(part[3]) || 0)) galleryScreen(c, method);
-      } else galleryScreen(c, method);
+      else galleryScreen(c, method);
       window.scrollTo(0, part[1] === "info" ? infoAt : 0);
     } else if (c) window.scrollTo(0, readingAt);
   }

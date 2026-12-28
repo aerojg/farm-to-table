@@ -297,3 +297,4 @@ button.record .memo{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;fo
 .row.step .stepbody{padding:2px 0 8px}
 .row.step .stepbody ul{padding-left:18px;margin-left:0}
 .card.rows h3{margin:6px 0 4px}.card.rows h3 + .row{border-top:0}
+.card.rows.gallery figure{margin:8px 0}.card.rows.gallery img{display:block;width:100%}
