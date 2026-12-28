@@ -2611,19 +2611,20 @@
   // 펼쳐 둔 단계는 모종·씨앗을 바꿔도 그대로 둔다
   var openSteps = {};
   function stepFold(key, title, fill) {
-    var box = el("div", "", "stepfold"), body = el("div", "", "stepbody");
-    var b = button("", function () { openSteps[key] = !openSteps[key]; draw(); }, "row");
+    var row = el("div", "", "row step"), line = el("div", "", "line"), body = el("div", "", "stepbody");
+    var b = button("", function () { openSteps[key] = !openSteps[key]; draw(); }, "line");
     var mark = el("span", "", "mark");
-    b.appendChild(el("span", title)); b.appendChild(mark);
+    b.appendChild(el("span", title, "what")); b.appendChild(mark);
     function draw() {
       var open = !!openSteps[key];
       if (open && !body.firstChild) fill(body);
       body.hidden = !open;
-      mark.textContent = open ? "접기 ▲" : "펴기 ▼";
+      row.classList.toggle("open", open);
+      mark.textContent = open ? "▲" : "▼";
       b.setAttribute("aria-expanded", String(open));
     }
-    box.appendChild(b); box.appendChild(body); draw();
-    return box;
+    line.appendChild(b); row.appendChild(line); row.appendChild(body); draw();
+    return row;
   }
 
   // 화면 아래에 고정한 이동 단추. 스크롤해도 보인다
@@ -2726,17 +2727,20 @@
   // R 재배 정보. 모양은 R 차례에 다듬는다
   var infoAt = 0;
   function infoScreen(c, method) {
-    view.appendChild(el("h1", c.name + " 재배 정보"));
+    var title = el("h1", "", "rec-title");
+    title.appendChild(el("span", c.name, "crop-box"));
+    title.appendChild(document.createTextNode(" "));
+    title.appendChild(el("span", "재배 정보", "rec-word"));
+    view.appendChild(title);
     if (c.methods.length > 1) view.appendChild(methodGroup(c, method, function () {
       infoAt = window.scrollY; shown = null; render();
     }));
     var groups = photoGroups(c, method);
+    var steps = el("div", "", "card rows");
+    steps.appendChild(el("h3", "경작 시기 및 단계"));
+    view.appendChild(steps);
     c.sections.forEach(function (s) {
-      var g = groups.filter(function (x) { return x.title === s.title; })[0];
-      view.appendChild(stepFold(c.id + s.title.charAt(0), s.title, function (body) {
-        if (g) body.appendChild(button("사진 " + g.list.length + "장", function () {
-          go("#" + c.id + "/photo/" + encodeURIComponent(g.step) + "/0");
-        }, "small"));
+      steps.appendChild(stepFold(c.id + s.title.charAt(0), s.title, function (body) {
         s.blocks.forEach(function (x) { block(body, c, x, method); });
         // ⑦ 먹기는 밭에서 겪는 일이 아니라서 [✏ 다른 점 적기]를 두지 않는다
         if (s.title.charAt(0) !== "⑦") {
@@ -2747,10 +2751,13 @@
         }
       }));
     });
-    if (groups.length) view.appendChild(button("단계별 사진 모아 보기", function () { go("#" + c.id + "/photos"); }, "wide gap"));
-    view.appendChild(el("h2", "출처와 확인 날짜"));
-    view.appendChild(el("p", "확인한 날: " + c.checked));
-    c.sources.forEach(function (l) { view.appendChild(link(l[0], l[1])); });
+    if (groups.length) view.appendChild(button("단계별 그림·사진 모아 보기", function () { go("#" + c.id + "/photos"); }, "wide gap"));
+    var from = el("div", "", "card rows");
+    from.appendChild(stepFold(c.id + ":src", "출처와 확인 날짜", function (body) {
+      body.appendChild(el("p", "확인한 날: " + c.checked));
+      c.sources.forEach(function (l) { body.appendChild(link(l[0], l[1])); });
+    }));
+    view.appendChild(from);
     bottomBar(view, function () { close(c.id); });
   }
 
@@ -2817,7 +2824,7 @@
 
   function galleryScreen(c, method) {
     view.appendChild(button(backLabel(), function () { close(c.id); }));
-    view.appendChild(el("h1", c.name + " 사진 모아보기"));
+    view.appendChild(el("h1", c.name + " 그림·사진 모아보기"));
     photoGroups(c, method).forEach(function (g) {
       view.appendChild(el("h2", g.title));
       g.list.forEach(function (x, n) {

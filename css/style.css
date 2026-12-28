@@ -290,3 +290,10 @@ button.record .memo{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;fo
 .card.rows h2{border-left:0;padding:0 0 4px;margin:4px 0 6px;border-bottom:4px solid #2f6b2f}
 .card.rows h2 + .row{border-top:0}
 .card.rows h2{width:-moz-fit-content;width:fit-content}
+/* R 재배 정보: 지난 기록과 같은 한 줄 목록. 펼친 단계는 바탕색으로 구분 */
+.card.rows > .row:first-child{border-top:0}
+.row.step button.line .what{white-space:normal}
+.card.rows .row.step.open{border:2px solid #2f6b2f;border-radius:12px;background:#fcf3d3;margin:8px 0;padding:2px 8px}
+.row.step .stepbody{padding:2px 0 8px}
+.row.step .stepbody ul{padding-left:18px;margin-left:0}
+.card.rows h3{margin:6px 0 4px}.card.rows h3 + .row{border-top:0}
