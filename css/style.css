@@ -254,3 +254,39 @@ button.record .memo{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;fo
 .b-recent button.record{gap:8px;padding-left:8px;padding-right:6px}
 .b-recent button.record .thumb{width:52px;height:52px}
 .b-recent button.record .day{white-space:nowrap}
+:is(.grid.acts,.card>button.sub.gap){margin-top:16px}
+.grid.acts>button.sub{width:100%;min-height:56px;margin:0}
+.grid.acts>button.sub:only-child{grid-column:2}
+.qa.edit .field{margin-top:14px}
+.qa.edit .iname{display:block;font-size:17px;font-weight:800}
+.qa.edit input,.qa.edit textarea{width:100%;box-sizing:border-box}
+
+/* 지난 기록: 덩어리 하나에 한 건이 한 줄, 줄 전체를 눌러 열고 접는다 */
+.card.rows h2{margin:0 0 4px;font-size:1.1rem}
+.card.rows .row{border-top:1px solid #b9c4b0}
+.row button.line{display:flex;align-items:center;gap:8px;width:100%;min-height:56px;margin:0;padding:6px 2px;background:none;border:0;border-radius:0;box-shadow:none;color:inherit;font-weight:400;text-align:left}
+.row button.line .what{flex:1;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.row button.line .mark{flex:none;color:#2f6b2f}
+.row.open > button.line{font-weight:700}
+.rowbody{background:#fff;border-radius:8px;padding:6px 8px;margin:0 0 8px}
+.rowbody figure{margin:4px 0}
+.rowbody img,.rowbody audio{max-width:100%;width:100%}
+.rowbody p.sum{margin:4px 0}
+.row.season > .line{display:flex;align-items:center;gap:8px;padding:4px 0}
+.row.season > .line .what{flex:1;min-width:0}
+.row.season > .line .what span,.row.season > .line .what small{display:block}
+.row.season.open > .line .what{font-weight:700}
+.row.season button.fold{flex:none;width:84px;min-height:56px;margin:0;padding:4px;font-size:1em;background:#fdf3d7;border:2px solid #8a6d1f;color:inherit}
+.inner{margin-left:14px}
+/* 지난 회차는 회차마다 한 상자. 펼친 내용도 같은 상자 색 안에 들어간다 */
+.card.rows .row.season{border:2px solid #b9c4b0;border-radius:12px;background:#f7f8ee;margin:10px 0 0;padding:2px 8px}
+.card.rows .row.season.open{border-color:#2f6b2f;background:#fcf3d3;padding-bottom:6px}
+.row.season > .line{padding:6px 0}
+.row.season .inner{margin-left:6px}
+.row.season .inner .row{border-top:1px solid #cfd3bd}
+.row.season .rowbody{background:transparent;border-left:4px solid #b9c4b0;border-radius:0;margin:0 0 8px 2px;padding:2px 0 2px 10px}
+.card.rows p.now{margin:2px 0 6px}
+/* 덩어리 제목(이번·지난 회차 재배)은 화면 제목보다 한 단계 아래: 세로바 대신 밑줄 */
+.card.rows h2{border-left:0;padding:0 0 4px;margin:4px 0 6px;border-bottom:4px solid #2f6b2f}
+.card.rows h2 + .row{border-top:0}
+.card.rows h2{width:-moz-fit-content;width:fit-content}
