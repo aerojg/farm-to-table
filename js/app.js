@@ -2012,7 +2012,7 @@
   }
 
   // 백업 zip에 함께 넣는 읽기용 일지. 압축을 풀고 열면 앱 없이도 볼 수 있다
-  function diaryHtml(json) {
+  function diaryHtml(json, sounds) {
     function esc(v) { return String(v == null ? "" : v).replace(/[&<>"]/g, function (m) { return { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[m]; }); }
     function line(name, value) { return value ? "<p>" + (name ? "<b>" + name + ":</b> " : "") + esc(value).replace(/\n/g, "<br>") + "</p>" : ""; }
     function byDate(a, b) { return a.date === b.date ? (a.made < b.made ? -1 : 1) : (a.date < b.date ? -1 : 1); }
@@ -2022,7 +2022,7 @@
       Object.keys(r.answers || {}).forEach(function (k) { out += line(esc(k), r.answers[k]); });
       out += line("해 보니", r.tip) + line("", r.text);
       (r.photos || []).forEach(function (p) { out += '<img src="' + esc(p.file) + '" alt="사진">' + line("", p.text); });
-      if (r.audio) out += '<audio controls src="' + esc(r.audio.file) + '"></audio>' + line("", r.audio.text);
+      if (r.audio) out += '<audio controls src="' + esc(sounds[r.audio.file] || r.audio.file) + '"></audio>' + line("", r.audio.text);
       return out + "</article>";
     }
     var body = json.seasons.map(function (s) {
@@ -2042,13 +2042,28 @@
       line("만든 날", json.exportedAt.slice(0, 10)) + line("지역", json.region) + body + "</body></html>";
   }
 
+  // 폰 브라우저는 옆 폴더의 녹음을 읽지 못해, 녹음은 기록장.html 안에 담는다
+  function soundUrls(files) {
+    var out = {};
+    return Promise.all(files.filter(function (f) { return f.name.indexOf("음성/") === 0; }).map(function (f) {
+      return new Promise(function (done, fail) {
+        var reader = new FileReader(), type = /\.m4a$/.test(f.name) ? "audio/mp4" : "audio/webm";
+        reader.onload = function () { out[f.name] = reader.result; done(); };
+        reader.onerror = function () { fail(reader.error); };
+        reader.readAsDataURL(new Blob([f.blob], { type: type }));
+      });
+    })).then(function () { return out; });
+  }
+
   function makeBackup(data, region, now) {
     var b = backupData(data, region, now.getTime());
     var text = new Blob([JSON.stringify(b.json, null, 1)], { type: "application/json" });
-    var diary = new Blob([diaryHtml(b.json)], { type: "text/html" });
-    return zip([{ name: "텃밭.json", blob: text }, { name: "기록장.html", blob: diary }].concat(b.photos), now).then(function (file) {
-      return { blob: file, name: "텃밭백업_" + iso(now).replace(/-/g, "") + ".zip", records: b.records, seasons: b.seasons, photos: b.photos.filter(function (f) { return f.name.indexOf("사진/") === 0; }).length,
-        voices: b.photos.filter(function (f) { return f.name.indexOf("음성/") === 0; }).length };
+    return soundUrls(b.photos).then(function (sounds) {
+      var diary = new Blob([diaryHtml(b.json, sounds)], { type: "text/html" });
+      return zip([{ name: "텃밭.json", blob: text }, { name: "기록장.html", blob: diary }].concat(b.photos), now).then(function (file) {
+        return { blob: file, name: "텃밭백업_" + iso(now).replace(/-/g, "") + ".zip", records: b.records, seasons: b.seasons, photos: b.photos.filter(function (f) { return f.name.indexOf("사진/") === 0; }).length,
+          voices: b.photos.filter(function (f) { return f.name.indexOf("음성/") === 0; }).length };
+      });
     });
   }
 
