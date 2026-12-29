@@ -2011,10 +2011,42 @@
     });
   }
 
+  // 백업 zip에 함께 넣는 읽기용 일지. 압축을 풀고 열면 앱 없이도 볼 수 있다
+  function diaryHtml(json) {
+    function esc(v) { return String(v == null ? "" : v).replace(/[&<>"]/g, function (m) { return { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[m]; }); }
+    function line(name, value) { return value ? "<p>" + (name ? "<b>" + name + ":</b> " : "") + esc(value).replace(/\n/g, "<br>") + "</p>" : ""; }
+    function byDate(a, b) { return a.date === b.date ? (a.made < b.made ? -1 : 1) : (a.date < b.date ? -1 : 1); }
+    function entry(r) {
+      var out = "<article><h3>" + esc(r.date) + (r.day ? " · " + r.day + "일째" : "") + (r.step ? " · " + esc(r.step) : "") + "</h3>";
+      out += line("한 일", (r.care || []).join(", ")) + line("병해충", r.pest);
+      Object.keys(r.answers || {}).forEach(function (k) { out += line(esc(k), r.answers[k]); });
+      out += line("해 보니", r.tip) + line("", r.text);
+      (r.photos || []).forEach(function (p) { out += '<img src="' + esc(p.file) + '" alt="사진">' + line("", p.text); });
+      if (r.audio) out += '<audio controls src="' + esc(r.audio.file) + '"></audio>' + line("", r.audio.text);
+      return out + "</article>";
+    }
+    var body = json.seasons.map(function (s) {
+      var p = s.planted, f = s.finished;
+      return "<section><h2>" + esc(s.crop.name) + (s.crop.variety ? " (" + esc(s.crop.variety) + ")" : "") + "</h2>" +
+        line("심은 날", p && p.date) + line("심은 방법", p && p.method) + line("심은 곳", p && p.place) + line("심은 수", p && p.count) +
+        line("마친 날", f && f.date) + line("결과", f && f.result) + line("거둔 양", f && f.harvest) + line("다음에는", f && f.next) +
+        s.records.slice().sort(byDate).map(entry).join("") + "</section>";
+    }).join("");
+    if (json.others.length) body += "<section><h2>그 밖의 기록</h2>" + json.others.slice().sort(byDate).map(function (r) {
+      return entry(r).replace("<h3>", "<h3>" + esc(r.crop.name) + " · ");
+    }).join("") + "</section>";
+    return '<!doctype html><html lang="ko"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>텃밭 기록장</title>' +
+      "<style>body{font-family:sans-serif;font-size:19px;line-height:1.6;max-width:640px;margin:0 auto;padding:14px;background:#fbf8f0;color:#1f2a1a}" +
+      "h2{color:#1f4a1f;border-left:8px solid #2f6b2f;padding-left:10px}article{background:#fff;border:1px solid #c6d3b4;border-radius:12px;padding:4px 14px;margin:12px 0}" +
+      "h3{font-size:19px}img,audio{width:100%;margin:6px 0;border-radius:8px}</style></head><body><h1>텃밭 기록장</h1>" +
+      line("만든 날", json.exportedAt.slice(0, 10)) + line("지역", json.region) + body + "</body></html>";
+  }
+
   function makeBackup(data, region, now) {
     var b = backupData(data, region, now.getTime());
     var text = new Blob([JSON.stringify(b.json, null, 1)], { type: "application/json" });
-    return zip([{ name: "텃밭.json", blob: text }].concat(b.photos), now).then(function (file) {
+    var diary = new Blob([diaryHtml(b.json)], { type: "text/html" });
+    return zip([{ name: "텃밭.json", blob: text }, { name: "기록장.html", blob: diary }].concat(b.photos), now).then(function (file) {
       return { blob: file, name: "텃밭백업_" + iso(now).replace(/-/g, "") + ".zip", records: b.records, seasons: b.seasons, photos: b.photos.filter(function (f) { return f.name.indexOf("사진/") === 0; }).length,
         voices: b.photos.filter(function (f) { return f.name.indexOf("음성/") === 0; }).length };
     });
@@ -2046,7 +2078,8 @@
   }
 
   function backupCard(today) {
-    var box = el("div", "", "card backup");
+    var box = el("div", "", "backup");
+    var save = el("section", "", "block b-status"), load = el("section", "", "block b-new");
     var due = el("p", "", "notice");
     var state = el("p", "", "note"), say = el("p", "", "notice");
     say.hidden = true; say.setAttribute("role", "status");
@@ -2071,11 +2104,15 @@
         b.disabled = false;
       });
     });
-    box.appendChild(due);
-    box.appendChild(el("p", "심은 기록, 글, 사진, 음성을 파일 하나로 내려받습니다. 폰을 바꾸거나 저장이 지워질 때를 대비해 두세요."));
-    box.appendChild(b); box.appendChild(state); box.appendChild(say);
-    box.appendChild(el("p", "백업 파일로 기록을 되살릴 때는 [백업 가져오기]를 누르세요.", "note"));
-    box.appendChild(restoreBox());
+    save.appendChild(el("h2", "백업하기"));
+    save.appendChild(due);
+    save.appendChild(el("p", "기록을 파일 하나로 내려받습니다."));
+    save.appendChild(b); save.appendChild(state); save.appendChild(say);
+    save.appendChild(el("p", "먼저 압축 풀기를 한 뒤 '기록장.html'을 여세요.", "note"));
+    load.appendChild(el("h2", "되살리기"));
+    load.appendChild(el("p", "백업 파일의 기록을 이 폰에 다시 넣습니다."));
+    load.appendChild(restoreBox());
+    box.appendChild(save); box.appendChild(load);
     show();
     return box;
   }
@@ -2135,7 +2172,7 @@
 
   // data: gather() 결과(지금 폰). 바꿀 내용을 계산만 하고 저장은 하지 않는다.
   function mergeBackup(data, backup) {
-    var json = backup.json, plan = { crops: [], photos: [], added: 0, changed: 0, same: 0, missing: 0, unknown: 0 };
+    var json = backup.json, plan = { crops: [], photos: [], seasonsAdded: 0, seasonsChanged: 0, added: 0, changed: 0, same: 0, missing: 0, unknown: 0 };
     var by = {};
     data.forEach(function (d) {
       by[d.crop.id] = {
@@ -2196,7 +2233,8 @@
         if (item.noStart) season.noStart = true;
         if (item.startAbout) season.startAbout = item.startAbout;
         if (item.ended && f) d.seasons.ended = season.id;
-        if (old) d.seasons.list[d.seasons.list.indexOf(old)] = season; else d.seasons.list.push(season);
+        if (old) { d.seasons.list[d.seasons.list.indexOf(old)] = season; plan.seasonsChanged++; }
+        else { d.seasons.list.push(season); plan.seasonsAdded++; }
         keepSeq(d.seasons.seq, season.id);
         d.touched = true;
       }
@@ -2255,12 +2293,12 @@
             tell(made + "이 폰에 새로 더할 것이 없습니다.");
             return;
           }
-          tell(made + "새로 더할 기록 " + plan.added + "건, 더 새것으로 바꿀 기록 " + plan.changed + "건입니다. 이 폰의 다른 기록은 그대로 둡니다. 전에 지운 기록이 백업에 있으면 다시 생깁니다.");
+          tell(made + "새로 더할 것: 재배 " + plan.seasonsAdded + "건, 기록 " + plan.added + "건.\n더 새것으로 바꿀 것: 재배 " + plan.seasonsChanged + "건, 기록 " + plan.changed + "건.\n 이 폰의 다른 기록은 그대로 둡니다. 전에 지운 기록이 백업에 있으면 다시 생깁니다.");
           var two = el("div", "", "grid");
           var yes = button("되살리기", function () {
             yes.disabled = true;
             applyMerge(plan).then(function () {
-              restored = "되살렸습니다. 새 기록 " + plan.added + "건, 바꾼 기록 " + plan.changed + "건" +
+              restored = "되살렸습니다. 새 재배 " + plan.seasonsAdded + "건, 새 기록 " + plan.added + "건, 바꾼 재배 " + plan.seasonsChanged + "건, 바꾼 기록 " + plan.changed + "건" +
                 (plan.missing ? ", 사진 파일이 없어 넘어간 기록 " + plan.missing + "건" : "") + "입니다.";
               var y = window.scrollY;
               shown = null; render(); window.scrollTo(0, y);
@@ -2459,7 +2497,7 @@
 
   // M 기록 백업. 아래 [처음으로]는 스크롤해도 보인다
   function backupScreen() {
-    app.appendChild(el("h1", "기록 백업"));
+    app.appendChild(el("h1", "기록 백업·가져오기"));
     app.appendChild(backupCard(todayFromAddress().date));
     var bar = el("nav", "", "bottombar");
     bar.appendChild(button("처음으로", function () { location.hash = ""; }));
