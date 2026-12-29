@@ -46,8 +46,7 @@ button.unknown{margin-bottom:20px}
 button.mine{margin-bottom:10px}
 button.mine small{display:block}
 .field textarea{display:block;box-sizing:border-box;width:100%;margin-top:6px;font:inherit;padding:10px;border:3px solid #2f6b2f;border-radius:14px;background:#fff;color:inherit}
-p.differq{margin:16px 0 0;text-align:right}
-button.differ{display:block;margin:6px 0 0 auto}
+p.differq{margin:8px 0 2px;text-align:center;white-space:pre-line}
 hr.divide{border:0;border-top:3px solid #c9d4c4;margin:40px 0 10px}
 .id{word-break:break-all}
 .notice ul{margin:0}
@@ -291,3 +290,8 @@ h1.rec-title .rec-word{color:#1f4a1f}
 .card.rows.gallery figure{margin:8px 0}.card.rows.gallery img{display:block;width:100%}
 .zone .block.b-recent.card.rows:not(.warn):not(.sky):not(.ask){background:#f6eddc}
 .b-recent.card.rows > button.wide{margin-top:10px}
+/* 재배 정보 안의 접는 줄(등록 약제·다른 영양소·레시피): 단계 줄과 같은 모양. 긴 이름은 두 줄 */
+.card.rows .row.item{border-top:1px solid #b9c4b0}
+.row.item button.line .what{white-space:normal}
+.card.rows h3 + .row.item{border-top:0}
+.row.item .itembody{padding:0 0 8px}

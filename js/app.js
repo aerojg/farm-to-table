@@ -2492,6 +2492,25 @@
     return box;
   }
 
+  // 재배 정보 안의 접는 칸: 단계 줄과 같은 한 줄(▼▲). 줄 전체가 단추다
+  function lineFold(title, fill) {
+    var row = el("div", "", "row item"), line = el("div", "", "line"), body = el("div", "", "itembody");
+    var mark = el("span", "▼", "mark");
+    mark.setAttribute("aria-hidden", "true");
+    var b = button("", function () {
+      if (!body.firstChild) fill(body);
+      body.hidden = !body.hidden;
+      row.classList.toggle("open", !body.hidden);
+      mark.textContent = body.hidden ? "▼" : "▲";
+      b.setAttribute("aria-expanded", String(!body.hidden));
+    }, "line");
+    b.setAttribute("aria-expanded", "false");
+    body.hidden = true;
+    b.appendChild(el("span", title, "what")); b.appendChild(mark);
+    line.appendChild(b); row.appendChild(line); row.appendChild(body);
+    return row;
+  }
+
   // 줄 전체가 단추: 요리 이름을 눌러도 펼쳐진다
   function recipeFold(c, r) {
     var box = el("div", "", "fold");
@@ -2559,7 +2578,8 @@
     box.appendChild(el("p", "출처: " + c.drugSource.name + " (받은 날 " + c.drugSource.date + ")", "note"));
   }
 
-  function block(parent, c, x, method) {
+  // rows: 재배 정보 화면에서는 접는 칸을 한 줄로 그린다(글 쓰기의 [안내 보기]는 예전 모양)
+  function block(parent, c, x, method, rows) {
     if (x.only && x.only !== method) return;
     if (x.type === "p") parent.appendChild(el("p", x.text));
     else if (x.type === "list") {
@@ -2568,8 +2588,8 @@
       parent.appendChild(ul);
     } else if (x.type === "img") parent.appendChild(figure(x));
     else if (x.type === "links") x.links.forEach(function (l) { parent.appendChild(link(l[0], l[1])); });
-    else if (x.type === "fold") parent.appendChild(fold(x.title, function (body) {
-      x.blocks.forEach(function (y) { block(body, c, y, method); });
+    else if (x.type === "fold") parent.appendChild((rows ? lineFold : fold)(x.title, function (body) {
+      x.blocks.forEach(function (y) { block(body, c, y, method, rows); });
     }));
     else if (x.type === "table") {
       var t = el("table");
@@ -2585,12 +2605,14 @@
       card.appendChild(el("h3", pest.name));
       card.appendChild(el("p", "이렇게 보여요: " + pest.look));
       card.appendChild(el("p", "약 없이 먼저: " + pest.first));
-      card.appendChild(fold("등록 약제", function (body) { drugList(body, c, pest); }));
+      card.appendChild((rows ? lineFold : fold)("등록 약제", function (body) { drugList(body, c, pest); }));
       parent.appendChild(card);
     });
     else if (x.type === "recipes") {
       parent.appendChild(el("h3", "레시피 더 보기"));
-      c.recipes.forEach(function (r) { parent.appendChild(recipeFold(c, r)); });
+      c.recipes.forEach(function (r) {
+        parent.appendChild(rows ? lineFold(r.name, function (body) { fillRecipe(body, c, r); }) : recipeFold(c, r));
+      });
     }
   }
 
@@ -2740,17 +2762,14 @@
     view.appendChild(steps);
     c.sections.forEach(function (s) {
       steps.appendChild(stepFold(c.id + s.title.charAt(0), s.title, function (body) {
-        s.blocks.forEach(function (x) { block(body, c, x, method); });
-        // ⑦ 먹기는 밭에서 겪는 일이 아니라서 [✏ 다른 점 적기]를 두지 않는다
-        if (s.title.charAt(0) !== "⑦") {
-          body.appendChild(el("p", "안내와 내 밭이 달랐나요?", "note differq"));
-          body.appendChild(button("✏ 다른 점 적기", function () {
-            go("#" + c.id + "/write/" + encodeURIComponent(s.title.charAt(0)));
-          }, "small differ"));
-        }
+        s.blocks.forEach(function (x) { block(body, c, x, method, true); });
       }));
     });
-    if (groups.length) view.appendChild(button("단계별 그림·사진 모아 보기", function () { go("#" + c.id + "/photos"); }, "wide gap"));
+    // 그림·사진 단추와 안내 글은 한 덩어리. '기록 추가하기'는 재배 중에만 있으므로 그때만 알려 준다
+    var extra = el("div", "", "card rows");
+    if (groups.length) extra.appendChild(button("단계별 그림·사진 모아 보기", function () { go("#" + c.id + "/photos"); }, "wide gap"));
+    if (currentSeason(loadSeasons(c))) extra.appendChild(el("p", "안내와 내 밭이 다르면\n'기록 추가하기'에 적어 두세요.", "note differq"));
+    if (extra.firstChild) view.appendChild(extra);
     var from = el("div", "", "card rows");
     from.appendChild(stepFold(c.id + ":src", "출처와 확인 날짜", function (body) {
       body.appendChild(el("p", "확인한 날: " + c.checked));
