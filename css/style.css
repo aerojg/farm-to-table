@@ -215,7 +215,6 @@ button.start{font-size:22px}
 .b-new h3{margin:16px 0 0}
 .b-new ul.shots{margin:8px 0 0;padding-left:21px}
 .b-new ul.shots li{margin-top:6px}
-.b-recent button.record{margin-top:8px}
 .statusline>strong{text-decoration:underline;text-decoration-color:#2f6b2f;text-decoration-thickness:4px;text-underline-offset:8px;padding-bottom:6px}
 .b-status p.dot{position:relative;padding-left:18px}
 .b-status p.dot::before{content:"•";font-weight:700}
@@ -246,14 +245,6 @@ h1.rec-title .rec-word{color:#1f4a1f}
 .saywide{margin-top:24px}
 .faint::placeholder{color:#7d8576;font-weight:400;opacity:1}
 .grid.shoot{margin-top:20px}
-button.record{display:flex;align-items:center;gap:12px;text-align:left;justify-content:flex-start}
-button.record .thumb{flex:none;width:72px;height:72px;object-fit:cover;border-radius:10px}
-button.record .words{display:block;min-width:0;flex:1}
-button.record .day,button.record small{display:block}
-button.record .memo{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;font-weight:400}
-.b-recent button.record{gap:8px;padding-left:8px;padding-right:6px}
-.b-recent button.record .thumb{width:52px;height:52px}
-.b-recent button.record .day{white-space:nowrap}
 :is(.grid.acts,.card>button.sub.gap){margin-top:16px}
 .grid.acts>button.sub{width:100%;min-height:56px;margin:0}
 .grid.acts>button.sub:only-child{grid-column:2}
@@ -298,3 +289,5 @@ button.record .memo{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;fo
 .row.step .stepbody ul{padding-left:18px;margin-left:0}
 .card.rows h3{margin:6px 0 4px}.card.rows h3 + .row{border-top:0}
 .card.rows.gallery figure{margin:8px 0}.card.rows.gallery img{display:block;width:100%}
+.zone .block.b-recent.card.rows:not(.warn):not(.sky):not(.ask){background:#f6eddc}
+.b-recent.card.rows > button.wide{margin-top:10px}

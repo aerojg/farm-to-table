@@ -332,12 +332,12 @@
       pastOpen = false; olderOpen = false;
       changing = false;   // 저장하면 접는다
       update(function (store) { setStage(store, c.name, todayFromAddress().date, x.stage, x.info); },
-        x.stage === "done" ? "수확을 마무리했습니다. 지난 기록에 남겼습니다." : "저장했습니다");
+        x.stage === "done" ? "수확을 마무리했습니다. 영농기록에 남겼습니다." : "저장했습니다");
     }
     var ASK_TEXT = {
       prep: "[확인]을 누르면 경작 준비부터 기록할 수 있습니다.",
       planted: "[확인]을 누르면 저장됩니다.", harvest: "[확인]을 누르면 저장됩니다.",
-      done: "[확인]을 누르면 수확을 마무리하고 지난 기록에 남깁니다."
+      done: "[확인]을 누르면 수확을 마무리하고 영농기록에 남깁니다."
     };
     // 누른 단추 바로 아래에 묻는 칸을 연다
     function stageForm(parent, stage, store, again) {
@@ -638,7 +638,7 @@
         update(function (store) {
           if (kept) setStage(store, c.name, todayFromAddress().date, "done", {});
           else clearStage(store, records);
-        }, kept ? "지금 키우는 작물에서 뺐습니다. 기록은 지난 기록에 남겼습니다." : "지금 키우는 작물에서 뺐습니다.");
+        }, kept ? "지금 키우는 작물에서 뺐습니다. 기록은 영농기록에 남겼습니다." : "지금 키우는 작물에서 뺐습니다.");
       })) return;
       parent.appendChild(button("지금 키우는 작물에서 빼기", function () {
         asking = "leave"; editRow = ""; pending = null; chosen = false; typed = null; message = "";
@@ -706,16 +706,38 @@
       part.appendChild(el("p", "영상은 앱에 담기지 않습니다.", "note"));
       if (videoSaid) { var said = el("p", videoSaid, "notice"); said.setAttribute("role", "status"); part.appendChild(said); }
     }
-    // ④ 이번 재배의 최근 기록 3건
+    // ④ 이번 재배의 최근 기록 3건. [지난 기록]과 같은 한 줄 목록이고, 펼친 줄은 화면마다 따로 둔다
+    var recent = { record: "", season: "", asking: "", editing: "", saved: "" }, edited = "";
+    var recentAct = {
+      state: recent,
+      redraw: function () { paint(); },
+      remove: function (n) {
+        var failed = function () { var bad = el("p", "지우지 못했습니다.", "notice"); box.insertBefore(bad, box.firstChild); };
+        var store = loadNotes(c.id);
+        if (store && store.list.some(function (x) { return x.id === n.id; })) {
+          store.list = store.list.filter(function (x) { return x.id !== n.id; });
+          if (saveNotes(c.id, store)) box.refresh(); else failed();
+          return;
+        }
+        photoDb("readwrite", function (st) { return st.delete(n.id); }).then(function () {
+          myPhotos = myPhotos.filter(function (x) { return x.id !== n.id; }); box.refresh();
+        }, failed);
+      }
+    };
     function recentPart(season) {
-      var part = section("b-recent", "최근 기록");
+      var part = section("b-recent card rows", "최근 기록");
       var notes = loadNotes(c.id);
+      if (edited) {
+        var good = el("p", "✓ " + edited, "notice ok"); good.setAttribute("role", "status");
+        part.appendChild(good);
+      }
       if (!notes) part.appendChild(el("p", "지난 글을 읽지 못했습니다.", "notice"));
       var mine = (notes ? notes.list : []).concat(myPhotos)
         .filter(function (x) { return x.season === season.id; }).sort(newestFirst).slice(0, 3);
-      mine.forEach(function (n) { part.appendChild(recordButton(c, n)); });
+      mine.forEach(function (n) { part.appendChild(recordRow(c, n, recentAct)); });
       if (!mine.length && notes) part.appendChild(el("p", "아직 이번 재배 기록이 없습니다."));
-      part.appendChild(button("📒 모두 보기", function () { go("#" + c.id + "/notes"); }, "wide gap"));
+      // 지난 회차까지 여는 단추라 최근 기록 덩어리 밖에 따로 둔다
+      section("b-mine").appendChild(button("📒 영농기록 모두 보기", function () { go("#" + c.id + "/notes"); }, "wide gap"));
     }
     function paint() {
       box.textContent = "";
@@ -736,6 +758,7 @@
     box.refresh = function () {
       asking = ""; editing = ""; message = ""; chosen = false; pending = null; typed = null;
       changing = false; videoSaid = "";
+      recent.asking = ""; edited = flash; flash = ""; // 펼친 줄에서 고치고 돌아온 알림
       paint();
       photoList(c.id).then(function (found) {
         photoCount = {}; myPhotos = found;
@@ -886,30 +909,6 @@
     if (n.video && !n.text) return "영상 표시";
     return n.differ ? "다른 점" : "글";
   }
-  // 목록 셋째 줄: 적어 둔 설명이나 글의 첫 줄. 글이 없으면 한 일, 첫 답
-  function recordMemo(n) {
-    var answers = Object.keys(n.answers || {}).map(function (k) { return n.answers[k]; });
-    var said = (n.text || "").trim() || (n.care || []).join(", ") || answers[0] || n.tip || "";
-    return String(said).split("\n")[0];
-  }
-  function recordButton(c, n) {
-    var title = stepTitle(c, n.step).split(" (")[0];
-    var tone = n.kind === "audio" ? "rec-voice" : n.blob ? "rec-photo" : "rec-text";
-    var b = button("", function () { go("#" + c.id + "/note/" + encodeURIComponent(n.id)); }, "wide gap record " + tone);
-    if (n.blob && n.kind !== "audio") {
-      var img = el("img", "", "thumb"), url = URL.createObjectURL(n.blob);
-      img.alt = "";
-      img.onload = img.onerror = function () { URL.revokeObjectURL(url); }; // 다 읽으면 바로 돌려준다
-      img.src = url;
-      b.appendChild(img);
-    }
-    var words = el("span", "", "words"), memo = recordMemo(n);
-    words.appendChild(el("span", dayName(n), "day"));
-    words.appendChild(el("small", (title ? title + " · " : "") + recordKind(n)));
-    if (memo) words.appendChild(el("small", memo, "memo"));
-    b.appendChild(words);
-    return b;
-  }
   // [지난 기록]의 한 줄 목록. 한 건이 한 줄이고 줄을 누르면 그 자리에서 열린다(▼▲).
   // 기록도 지난 재배도 한 번에 하나만 열린다. 다른 화면에 다녀와도 그대로 둔다
   var openRow = {};
@@ -969,7 +968,7 @@
   }
   // act.redraw: 다시 그리기, act.remove(n): 그 기록 지우기
   function recordRow(c, n, act) {
-    var state = rowState(c), open = state.record === n.id;
+    var state = act.state || rowState(c), open = state.record === n.id;
     var title = stepTitle(c, n.step).split(" (")[0];
     var kind = n.kind === "audio" ? "음성" : recordKind(n).replace("영상 표시", "영상");
     var row = foldLine("r-" + n.id, shortDay(n.date) + " " + (title ? title + " · " : "") + kind, open, function () {
@@ -2709,9 +2708,9 @@
       started = !store || !!currentSeason(store);
       if (started) open = true; // 방금 마치거나 취소해도 안내 말이 보이게 열어 둔다
       show();
-      mineBtn.textContent = "📒 지난 기록";
+      mineBtn.textContent = "📒 영농기록 모두 보기";
       var has = started || !notes || notes.list.length > 0 || pastSeasons(store).length > 0;
-      showMine(has && !started);   // 기록 중에는 ④의 [모두 보기]를 쓴다
+      showMine(has && !started);   // 기록 중에는 ④ 아래의 [영농기록 모두 보기]를 쓴다
       if (!has && !started) photoList(c.id).then(function (found) { if (found.length && !started) showMine(true); },
         function () { if (!started) showMine(true); });
     };
@@ -2824,6 +2823,8 @@
     var intro = part[0] === "intro" || (!part[0] && !introSeen());
     var key = c ? c.id : backup ? "backup" : intro ? "intro" : "";
 
+    if (stopVoice) { stopVoice(); stopVoice = null; }
+    dropUrls();
     // 작물 화면은 한 번 만든 것을 그대로 두어, 펼친 칸과 읽던 자리가 남게 한다
     if (!c || shown !== key) {
       app.textContent = "";
@@ -2836,8 +2837,6 @@
       var planted = app.querySelector(".plant");
       if (planted) planted.refresh();
     }
-    if (stopVoice) { stopVoice(); stopVoice = null; }
-    dropUrls();
     view.textContent = "";
     app.hidden = over; view.hidden = !over;
     if (over) {
