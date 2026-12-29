@@ -979,18 +979,8 @@
     if (!open) return row;
     var body = el("div", "", "rowbody");
     recordBody(body, n, stepTitle(c, n.step));
-    // 단추는 하나. 고칠 글이 있으면 [고치기](지우기는 그 안에), 음성·영상은 [지우기]
-    if (n.kind !== "audio" && !(n.video && !n.text)) {
-      body.appendChild(button("고치기", function () { editNow = n.id; go("#" + c.id + "/note/" + encodeURIComponent(n.id)); }, "sub"));
-    } else if (state.asking !== n.id) {
-      body.appendChild(button("지우기", function () { state.asking = n.id; act.redraw(); }, "sub"));
-    } else {
-      body.appendChild(el("p", "이 기록을 지울까요? 되돌릴 수 없습니다.", "notice"));
-      var two = el("div", "", "grid");
-      two.appendChild(button("지웁니다", function () { state.asking = ""; act.remove(n); }));
-      two.appendChild(button("그만두기", function () { state.asking = ""; act.redraw(); }));
-      body.appendChild(two);
-    }
+    // 단추는 하나. 누르면 고치는 화면으로 가고, 지우기는 그 안에 있다
+    body.appendChild(button("고치기", function () { editNow = n.id; go("#" + c.id + "/note/" + encodeURIComponent(n.id)); }, "sub"));
     row.appendChild(body);
     return row;
   }
