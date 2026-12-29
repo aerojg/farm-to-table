@@ -7,6 +7,10 @@
   [
    "보관, 사과와 따로 (농촌진흥청)",
    "https://www.rda.go.kr/board/board.do?boardId=farmprmninfo&prgId=day_farmprmninfoEntry&mode=updateCnt&dataNo=100000790713"
+  ],
+  [
+   "달팽이, 들민달팽이 자료 (농사로)",
+   "https://www.nongsaro.go.kr/portal/ps/pss/pssa/hlsctSearchDtl.ps?pageIndex=1&pageSize=10&hlsctCode=H00000784&menuId=PS00202"
   ]
  ],
  "crown-daisy": [
@@ -23,6 +27,10 @@
   [
    "손질·보관 (농촌진흥청, 잎채소 공통)",
    "https://www.rda.go.kr/board/board.do?mode=view&prgId=day_farmprmninfoEntry&dataNo=100000805469"
+  ],
+  [
+   "잎굴파리, 국화과 공통 (농사로)",
+   "https://www.nongsaro.go.kr/portal/ps/pss/pssa/hlsctSearchDtl.ps?menuId=PS00403&hlsctCode=H00000488"
   ]
  ],
  "kale": [
@@ -85,12 +93,16 @@
  ],
  "chive": [
   [
-   "밭 준비 (농사로)",
+   "밭 준비·보관·곰팡이병 예방 (농사로)",
    "https://www.nongsaro.go.kr/portal/ps/psb/psbl/workScheduleDtl.ps?menuId=PS00087&cntntsNo=30620&sKidofcomdtySeCode=VC"
   ],
   [
    "모종 심는 때 (농촌진흥청)",
    "http://www.rda.go.kr/board/board.do?boardId=farmprmninfo&prgId=day_farmprmninfoEntry&currPage=2&dataNo=100000733086&mode=updateCnt"
+  ],
+  [
+   "달팽이, 들민달팽이 자료 (농사로)",
+   "https://www.nongsaro.go.kr/portal/ps/pss/pssa/hlsctSearchDtl.ps?pageIndex=1&pageSize=10&hlsctCode=H00000784&menuId=PS00202"
   ]
  ]
 }
