@@ -1,6 +1,6 @@
 // Copyright (c) 2026 aerojg. All rights reserved. See LICENSE.
 // 인터넷이 되면 늘 새 것을 받고, 끊겼을 때만 저장해 둔 것을 보여 준다.
-var CACHE = "ftt-v51";
+var CACHE = "ftt-v52";
 var CORE = [
   "./",
   "index.html",
@@ -21,8 +21,8 @@ var CORE = [
   "data/carrot.json",
   "data/green-onion.json",
   "data/chive.json",
-  "data/pepper.json",
-  "assets/drawings/planting-pepper.svg",
+  "data/pepper.json", "data/tomato.json", "data/eggplant.json", "data/cucumber.json",
+  "assets/drawings/planting-pepper.svg", "assets/drawings/planting-tomato.svg", "assets/drawings/planting-eggplant.svg", "assets/drawings/planting-cucumber.svg",
   "assets/icons/icon-192.png",
   "assets/drawings/bed-leaf.svg",
   "assets/drawings/harvest-lettuce.svg",

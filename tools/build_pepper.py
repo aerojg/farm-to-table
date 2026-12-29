@@ -113,8 +113,7 @@ data = {"id": "pepper", "name": "고추", "checked": "2026-12-30",
             ["병해충 (농촌진흥청)", "https://www.rda.go.kr/middlePopOpenPopNongsaroDBView.do?no=1185"],
             ["말리기 (농사로)", "https://www.nongsaro.go.kr/portal/ps/psb/psby/vodPlay.ps?mvpNo=1750"],
             ["말린 고추 보관 (농촌진흥청)", "https://www.rda.go.kr/middlePopOpenPopNongsaroDBView.do?no=1587"],
-            ["손질 (농촌진흥청)", "https://www.rda.go.kr/webzine/2026/08/3_4.html"],
-            ["먹는 법 (농식품올바로)", "https://koreanfood.rda.go.kr/kfi/foodMonth/view?fd_se=286&menu_tab=0&fd_snn=92"]]}
+            ["손질 (농촌진흥청)", "https://www.rda.go.kr/webzine/2026/08/3_4.html"]]}
 with open("data/pepper.json", "w", encoding="utf-8", newline="\n") as f:
     json.dump(data, f, ensure_ascii=False, indent=1)
 print(", ".join(f'{x["name"]} {len(x["drugs"])}' for x in PESTS), "/ 레시피", len(data["recipes"]))
