@@ -2123,7 +2123,7 @@
     save.appendChild(due);
     save.appendChild(el("p", "기록을 파일 하나로 내려받습니다."));
     save.appendChild(b); save.appendChild(state); save.appendChild(say);
-    save.appendChild(el("p", "먼저 압축 풀기를 한 뒤 '기록장.html'을 여세요.", "note"));
+    save.appendChild(el("p", "사진까지 함께 보려면 PC에서 압축을 풀고 '기록장.html'을 여세요.", "note"));
     load.appendChild(el("h2", "되살리기"));
     load.appendChild(el("p", "백업 파일의 기록을 이 폰에 다시 넣습니다."));
     load.appendChild(restoreBox());
@@ -2389,7 +2389,7 @@
     try { localStorage.setItem(introKey(installed()), "1"); } catch (e) {}
     if (location.hash) location.hash = ""; else { shown = null; render(); }
   }
-  function introCard(count, onStart) {
+  function introCard(count, onStart, again) {
     var box = el("div", "", "intro");
     var logo = el("img"); logo.src = "assets/icons/icon-192.png"; logo.alt = "새싹 그림";
     box.appendChild(logo);
@@ -2398,7 +2398,7 @@
     var ul = el("ul");
     [["지금 심을 작물과 할 일"],
      ["작물별 재배 방법", "(작물 수는 계속 늘려 갈 예정입니다)"],
-     ["사진과 글로 남기는 내 기록"],
+     ["사진·글·음성으로 남기는 내 기록"],
      ["텃밭 지역 날씨와 농사 주의사항", "(지금은 충주시만 보이며, 전국으로 넓힐 예정입니다)"]
     ].forEach(function (x) {
       var li = el("li", x[0]);
@@ -2408,7 +2408,7 @@
     box.appendChild(ul);
     box.appendChild(el("p", "무료이며 로그인이 없습니다. 기록은 내 폰에만 저장됩니다."));
     box.appendChild(el("p", "작물과 벌레 사진은 공공누리 제1유형 자료입니다.", "note"));
-    box.appendChild(button("앱 시작하기", onStart, "wide on"));
+    box.appendChild(button(again ? "처음으로" : "앱 시작하기", onStart, "wide on"));
     return box;
   }
 
@@ -2901,7 +2901,7 @@
     if (!c || shown !== key) {
       app.textContent = "";
       if (c) cropScreen(c); else if (backup) backupScreen();
-      else if (intro) app.appendChild(introCard(crops.length, endIntro));
+      else if (intro) app.appendChild(introCard(crops.length, endIntro, introSeen()));
       else home();
       shown = key; readingAt = 0;
       if (!over) window.scrollTo(0, 0);
