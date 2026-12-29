@@ -1947,6 +1947,52 @@
     return { json: out, photos: files, records: count, seasons: out.seasons.length };
   }
 
+  // 글작성 프로그램용 차례표 journal.json (일지 공통 규격 v1). 텃밭.json 내용을 옮긴다
+  function journalData(json) {
+    var out = { format: "journal-exchange", v: 1, source: { app: "farm-to-table", appVersion: "" },
+      exportedAt: json.exportedAt, part: { index: 1, of: 1 }, journals: [], entries: [], attachments: [] };
+    function journal(id, crop, records, info) {
+      var p = info.planted || {}, f = info.finished || {};
+      var first = records.map(function (r) { return r.date; }).sort()[0];
+      out.journals.push({
+        id: id, type: "garden", title: crop.name + (crop.variety ? " (" + crop.variety + ")" : "") + (info.other ? " 그 밖의 기록" : " 재배"),
+        start: info.started || p.date || first || null, end: f.date || null,
+        place: { name: p.place || "", region: json.region || "", address: "", lat: null, lon: null, private: false },
+        details: { crop: crop.name, variety: crop.variety || "", method: p.method || "", plantedOn: p.date || null,
+          count: p.count || info.count || "", result: f.result || "", harvest: f.harvest || "", next: f.next || "" },
+        review: { rating: null, summary: "", tips: "", sponsored: false }
+      });
+      records.forEach(function (r) { entry(id, r); });
+    }
+    function entry(journalId, r) {
+      var answers = Object.keys(r.answers || {}).map(function (k) { return { q: k, a: String(r.answers[k]) }; });
+      if (r.tip) answers.push({ q: "해 보니", a: r.tip });
+      if (r.pest) answers.push({ q: "병해충", a: r.pest });
+      var tags = (r.care || []).slice();
+      if (r.differ) tags.push("안내와 다른 점");
+      if (r.video) tags.push("영상 찍음");
+      function media(m, type, more) {
+        var x = { id: "ftt:media:" + m.id, type: type, file: m.file, caption: m.text || "", tag: "", takenOn: null,
+          width: null, height: null, seconds: null, transcript: "", private: false };
+        Object.keys(more).forEach(function (k) { x[k] = more[k]; });
+        return x;
+      }
+      var list = (r.photos || []).map(function (m) { return media(m, "photo", { width: m.w || null, height: m.h || null }); });
+      if (r.audio) list.push(media(r.audio, "audio", { seconds: r.audio.sec || null }));
+      out.entries.push({ id: "ftt:" + r.id, journalId: journalId, date: r.date, time: null, createdAt: r.made, updatedAt: r.updatedAt,
+        day: r.day, stage: r.step || "", tags: tags, text: r.text || "", answers: answers,
+        location: null, weather: null, private: false, media: list });
+    }
+    json.seasons.forEach(function (s) { journal("ftt:" + s.id, s.crop, s.records, s); });
+    var crops = [];
+    json.others.forEach(function (r) { if (crops.indexOf(r.crop.id) < 0) crops.push(r.crop.id); });
+    crops.forEach(function (id) {
+      var mine = json.others.filter(function (r) { return r.crop.id === id; });
+      journal("ftt:other:" + id, mine[0].crop, mine, { other: true });
+    });
+    return out;
+  }
+
   var CRC = (function () {
     var t = [];
     for (var n = 0; n < 256; n++) {
@@ -2060,9 +2106,10 @@
   function makeBackup(data, region, now) {
     var b = backupData(data, region, now.getTime());
     var text = new Blob([JSON.stringify(b.json, null, 1)], { type: "application/json" });
+    var journal = new Blob([JSON.stringify(journalData(b.json), null, 1)], { type: "application/json" });
     return soundUrls(b.photos).then(function (sounds) {
       var diary = new Blob([diaryHtml(b.json, sounds)], { type: "text/html" });
-      return zip([{ name: "텃밭.json", blob: text }, { name: "기록장.html", blob: diary }].concat(b.photos), now).then(function (file) {
+      return zip([{ name: "journal.json", blob: journal }, { name: "텃밭.json", blob: text }, { name: "기록장.html", blob: diary }].concat(b.photos), now).then(function (file) {
         return { blob: file, name: "텃밭백업_" + iso(now).replace(/-/g, "") + ".zip", records: b.records, seasons: b.seasons, photos: b.photos.filter(function (f) { return f.name.indexOf("사진/") === 0; }).length,
           voices: b.photos.filter(function (f) { return f.name.indexOf("음성/") === 0; }).length };
       });
@@ -2957,7 +3004,7 @@
     });
   }
 
-  window.FTT = { classify: classify, load: load, photoGroups: photoGroups, plantStatus: plantStatus, addNote: addNote, emptyNotes: emptyNotes, photoName: photoName, guessStep: guessStep, stepMarks: stepMarks, pastSeasons: pastSeasons, setOutcome: setOutcome, emptySeasons: emptySeasons, startSeason: startSeason, currentSeason: currentSeason, setStage: setStage, stageOf: stageOf, clearStage: clearStage, stageLine: stageLine, loadSeasons: loadSeasons, loadPlant: loadPlant, ensureSeason: ensureSeason, shrink: shrink, photoDb: photoDb, backupData: backupData, makeBackup: makeBackup, backupDue: backupDue, crc32: crc32, readBackup: readBackup, mergeBackup: mergeBackup, applyMerge: applyMerge, isKakao: isKakao, externalUrl: externalUrl, installGuide: installGuide, introCard: introCard, introKey: introKey, todayBox: todayBox, cropList: cropList };
+  window.FTT = { classify: classify, load: load, photoGroups: photoGroups, plantStatus: plantStatus, addNote: addNote, emptyNotes: emptyNotes, photoName: photoName, guessStep: guessStep, stepMarks: stepMarks, pastSeasons: pastSeasons, setOutcome: setOutcome, emptySeasons: emptySeasons, startSeason: startSeason, currentSeason: currentSeason, setStage: setStage, stageOf: stageOf, clearStage: clearStage, stageLine: stageLine, loadSeasons: loadSeasons, loadPlant: loadPlant, ensureSeason: ensureSeason, shrink: shrink, photoDb: photoDb, backupData: backupData, journalData: journalData, makeBackup: makeBackup, backupDue: backupDue, crc32: crc32, readBackup: readBackup, mergeBackup: mergeBackup, applyMerge: applyMerge, isKakao: isKakao, externalUrl: externalUrl, installGuide: installGuide, introCard: introCard, introKey: introKey, todayBox: todayBox, cropList: cropList };
   app = document.getElementById("app");
   if (app && isKakao(navigator.userAgent)) {
     kakaoGate();
