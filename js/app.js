@@ -1379,14 +1379,18 @@
     editNow = "";
     if (fromList) editing = true;
     var saveButton = button("저장", function () {
-      var v = editing.read();
-      var isText = !now.blob;
+      var v = editing.read(), only = dateOnly(now);
+      if (!v.date || v.date > iso(todayFromAddress().date)) { tell("날짜를 오늘까지로 골라 주세요."); return; }
+      var isText = !now.blob && !only;
       if (isText && !v.text && !v.tip && !Object.keys(v.answers).length && !(now.care || []).length) { tell("글을 적거나 질문 하나에 답해 주세요."); return; }
       var next = {};
       Object.keys(now).forEach(function (k) { next[k] = now[k]; });
-      next.text = v.text; next.updatedAt = Date.now();
-      if (Object.keys(v.answers).length) next.answers = v.answers; else delete next.answers;
-      if (v.tip) next.tip = v.tip; else delete next.tip;
+      next.date = v.date; next.updatedAt = Date.now();
+      if (!only) {
+        next.text = v.text;
+        if (Object.keys(v.answers).length) next.answers = v.answers; else delete next.answers;
+        if (v.tip) next.tip = v.tip; else delete next.tip;
+      }
       saveButton.disabled = true;
       keepIt(next).then(function () {
         now = next; editing = null; said = "고쳤습니다"; saveButton.disabled = false; tell("");
@@ -1396,7 +1400,10 @@
 
     function kindWord(n) { return n.kind === "audio" ? "음성 기록" : n.blob ? "사진 기록" : n.video && !n.text ? "영상 기록" : "글 기록"; }
 
-    // 고치는 칸: 사진은 한 줄 설명, 글 기록은 적어 둔 답과 글
+    // 음성과 영상 표시는 고칠 글이 없어 날짜만 고친다
+    function dateOnly(n) { return n.kind === "audio" || !!(!n.blob && n.video && !n.text); }
+
+    // 고치는 칸: 날짜, 그리고 사진은 한 줄 설명, 글 기록은 적어 둔 답과 글
     function editPart(card, n) {
       var wrap = el("div", "", "qa edit"), inputs = [], photo = !!n.blob;
       function field(label, value, tag, options) {
@@ -1418,19 +1425,25 @@
         wrap.appendChild(f);
         return get;
       }
-      var answers = n.answers || {}, known = QUESTIONS[n.step] || [];
+      var day = el("div", "", "field"), dayBox = el("input"), only = dateOnly(n);
+      day.appendChild(el("span", "날짜", "iname"));
+      dayBox.type = "date"; dayBox.max = iso(todayFromAddress().date); dayBox.value = n.date;
+      dayBox.setAttribute("aria-label", "날짜");
+      dayBox.oninput = dayBox.onchange = function () { tell(""); };
+      day.appendChild(dayBox); wrap.appendChild(day);
+      var answers = only ? {} : n.answers || {}, known = QUESTIONS[n.step] || [];
       Object.keys(answers).forEach(function (k) {
         var q = known.filter(function (x) { return x[0] === k; })[0];
         inputs.push([k, field(q ? q[1] : k, answers[k], "input", q && Array.isArray(q[2]) ? q[2] : null)]);
       });
-      var tip = n.tip ? field(TIP, n.tip, "input") : null;
-      var text = field(photo ? "한 줄 설명" : "적은 글", n.text || "", photo ? "input" : "textarea");
+      var tip = !only && n.tip ? field(TIP, n.tip, "input") : null;
+      var text = only ? null : field(photo ? "한 줄 설명" : "적은 글", n.text || "", photo ? "input" : "textarea");
       card.appendChild(wrap);
       editing = {
         read: function () {
           var a = {};
           inputs.forEach(function (x) { var v = x[1](); if (v) a[x[0]] = v; });
-          return { answers: a, tip: tip ? tip() : "", text: text() };
+          return { date: dayBox.value, answers: a, tip: tip ? tip() : "", text: text ? text() : "" };
         }
       };
       editing.first = JSON.stringify(editing.read());
@@ -1458,12 +1471,11 @@
       var title = stepTitle(c, n.step);
       if (title) card.appendChild(el("h3", title));
       card.appendChild(el("p", dayName(n) + (n.differ ? " · 다른 점" : "")));
-      recordBody(card, n, title, !!editing);
+      recordBody(card, n, title, !!editing && !dateOnly(n));
       if (editing) { box.appendChild(card); editPart(card, n); return; }
       if (!asking) {
         var acts = el("div", "", "grid acts");
-        // 음성과 영상 표시는 고칠 글이 없다
-        if (n.kind !== "audio" && !(n.video && !n.text)) acts.appendChild(button(n.blob ? "설명 고치기" : "고치기", function () { editing = true; said = ""; show(); }, "sub"));
+        acts.appendChild(button(dateOnly(n) ? "날짜 고치기" : n.blob ? "설명 고치기" : "고치기", function () { editing = true; said = ""; show(); }, "sub"));
         acts.appendChild(button("지우기", function () { asking = true; said = ""; show(); }, "sub"));
         card.appendChild(acts);
       } else {
