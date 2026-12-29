@@ -1,7 +1,7 @@
 # Copyright (c) 2026 aerojg. All rights reserved. See LICENSE.
 """충주시 1주일 예보를 받아 weather.json을 만든다. 인증키는 환경 변수 KMA_SERVICE_KEY에서만 읽는다.
 사용법: python fetch_weather.py <지난 weather.json 또는 없는 경로> <새로 쓸 weather.json>"""
-import json, os, re, sys, urllib.parse
+import json, os, re, sys, time, urllib.parse
 from datetime import datetime, timedelta
 
 from test_kma import KST, call, mid_time, short_base, to_grid
@@ -115,8 +115,14 @@ def main(old_path, new_path):
     date, btime = short_base(now)
     tmfc = mid_time(now)
 
-    ok, data, _, _ = call("VilageFcstInfoService_2.0/getVilageFcst",
-                          {"base_date": date, "base_time": btime, "nx": nx, "ny": ny, "numOfRows": 1500}, key)
+    path, params = "VilageFcstInfoService_2.0/getVilageFcst", {"base_date": date, "base_time": btime,
+                                                              "nx": nx, "ny": ny, "numOfRows": 1500}
+    ok, data, _, _ = call(path, params, key)
+    # 연결이 안 된 경우만 3분 뒤 한 번 더 받는다. 작업 제한 10분 안에 끝나야 한다.
+    if not ok and not (data[:2].isdigit() or data.startswith(("HTTP 4", "JSON"))):
+        print(f"[다시] 단기예보: {data}. 3분 쉬고 한 번 더 받습니다.", flush=True)
+        time.sleep(180)
+        ok, data, _, _ = call(path, params, key)
     if not ok:
         print(f"[실패] 단기예보: {data}. 지난 자료를 그대로 둡니다.")
         return 1
