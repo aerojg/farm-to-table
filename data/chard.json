@@ -112,6 +112,10 @@
     {
      "type": "p",
      "text": "물은 줄 때 한 번에 충분히 줍니다."
+    },
+    {
+     "type": "p",
+     "text": "너무 습하면 균핵병이 생기니 바람이 잘 통하게 합니다."
     }
    ]
   },
@@ -904,6 +908,10 @@
   [
    "갈색무늬 반점 증상, 사탕무 (미국 미시간주립대, 영문)",
    "https://www.canr.msu.edu/resources/cercospora-leaf-spot-of-sugarbeet"
+  ],
+  [
+   "잎채소·뿌리채소 보관 (농촌진흥청 자료 기사)",
+   "https://www.etoday.co.kr/news/view/2512673"
   ]
  ]
 }
