@@ -1,9 +1,13 @@
 // Copyright (c) 2026 aerojg. All rights reserved. See LICENSE.
-// 충주 날씨: GitHub의 weather 가지에 올라온 기상청 예보를 보여 준다.
+// 날씨: GitHub의 weather(충주)·weather-all(그 밖의 지역) 가지에 올라온 기상청 예보를 보여 준다.
 (function () {
   "use strict";
   var URL_ = "https://raw.githubusercontent.com/aerojg/farm-to-table/weather/weather.json";
+  var ALL = "https://raw.githubusercontent.com/aerojg/farm-to-table/weather-all/w/"; // 충주 밖의 지역
   var SAVE = "ftt.weather";
+  function source(code) { // 고른 지역이 없으면 충주
+    return code ? { url: ALL + encodeURIComponent(code) + ".json", save: SAVE + "." + code } : { url: URL_, save: SAVE };
+  }
   var STALE = 36 * 3600000; // 받은 지 이보다 오래되면 예보를 숨긴다
   var FROST_MONTHS = [3, 4, 5, 9, 10, 11];
   var COLD_MONTHS = [12, 1, 2];
@@ -57,6 +61,8 @@
     return parts.join(" · ");
   }
 
+  function tidy(e) { return window.FTT ? window.FTT.tidy(e) : e; }
+
   function footer(box, data) {
     box.appendChild(el("p", "자료: 기상청 (" + when(data.updated) + "에 받음)", "note"));
     box.appendChild(el("p", "산간은 더 낮을 수 있고, 먼 날의 예보는 바뀔 수 있습니다.", "note"));
@@ -82,19 +88,15 @@
     box = card;
     box.appendChild(el("h3", "이번 주 영농 기상"));
     if (!alerts.length) {
-      box.appendChild(el("p", "서리·한파·더위·많은 비·강한 바람 주의에 해당하는 날은 없습니다."));
+      box.appendChild(tidy(el("p", "서리·한파·더위·많은 비·강한 바람 주의에 해당하는 날은 없습니다.", "zone-note")));
       return;
     }
     alerts.forEach(function (a) {
       var n = el("div", "", "notice");
       n.appendChild(el("strong", a.name + ": " + a.dates.map(label).join(", ")));
-      n.appendChild(el("p", a.tip));
+      n.appendChild(tidy(el("p", a.tip, "zone-note")));
       box.appendChild(n);
     });
-  }
-
-  function onlyHere(box) {
-    box.appendChild(el("p", "지금은 충주시 날씨만 보여 드립니다. 다른 지역은 준비 중입니다.", "note"));
   }
 
   function dayCard(d, now) {
@@ -109,7 +111,7 @@
   function fillHome(box, data, now) {
     var r = read(data, now);
     box.textContent = "";
-    if (r.stale) { missing(box, data); onlyHere(box); return; }
+    if (r.stale) { missing(box, data); return; }
     box.appendChild(dayCard(r.days[0], now));
     alertList(box, r.alerts);
     var week = el("div"), b = el("button", "주간 예보 펴기 ▼");
@@ -121,35 +123,36 @@
       b.textContent = week.hidden ? "주간 예보 펴기 ▼" : "주간 예보 접기 ▲";
       b.setAttribute("aria-expanded", String(!week.hidden));
     };
-    onlyHere(week);
     footer(week, data);
     box.appendChild(b); box.appendChild(week);
     alertLink(box);
   }
 
-  var memo = null, memoAt = 0;
-  function saved() { try { return JSON.parse(localStorage.getItem(SAVE)); } catch (e) { return null; } }
-  function load() {
-    if (memo && Date.now() - memoAt < 600000) return Promise.resolve(memo);
-    return fetch(URL_, { cache: "no-cache" }).then(function (r) {
+  var memo = {};
+  function saved(key) { try { return JSON.parse(localStorage.getItem(key)); } catch (e) { return null; } }
+  function load(code) {
+    var from = source(code), had = memo[from.url];
+    if (had && Date.now() - had.at < 600000) return Promise.resolve(had.data);
+    return fetch(from.url, { cache: "no-cache" }).then(function (r) {
       if (!r.ok) throw new Error("weather");
       return r.json();
     }).then(function (data) {
-      memo = data; memoAt = Date.now();
-      try { localStorage.setItem(SAVE, JSON.stringify(data)); } catch (e) {}
+      memo[from.url] = { data: data, at: Date.now() };
+      try { localStorage.setItem(from.save, JSON.stringify(data)); } catch (e) {}
       return data;
-    }).catch(function () { return saved(); });
+    }).catch(function () { return saved(from.save); });
   }
 
-  function into(fill) {
+  function into(code, fill) {
     var box = el("div");
     box.appendChild(el("p", "날씨를 불러오는 중입니다.", "note"));
-    load().then(function (data) { fill(box, data, new Date()); });
+    load(code).then(function (data) { fill(box, data, new Date()); });
     return box;
   }
 
   window.FTTWeather = {
     read: read, fillHome: fillHome,
-    home: function () { return into(fillHome); }
+    source: source,
+    home: function (code) { return into(code, fillHome); }
   };
 })();

@@ -1,7 +1,60 @@
 // Copyright (c) 2026 aerojg. All rights reserved. See LICENSE.
 (function () {
   "use strict";
-  var REGION = { name: "충주시", zone: "중부" }; // 지역 선택은 단계 3에서 붙인다
+  var HOME_REGION = { name: "충주시", sido: "충청북도", zone: "중부" };
+  var TIMING_ZONE = "중부"; // 심는 때 자료는 중부 기준만 있다
+  var REGION = savedRegion();
+  // 고른 지역은 이 폰에만 저장한다. 고른 적이 없으면 충주시
+  function savedRegion() {
+    try {
+      var r = JSON.parse(localStorage.getItem("ftt.region"));
+      if (r && r.code && r.name) return r;
+    } catch (e) {}
+    return HOME_REGION;
+  }
+  function setRegion(r) {
+    REGION = r.name === HOME_REGION.name ? HOME_REGION : { code: r.code, name: r.name, sido: r.sido, zone: r.zone };
+    try {
+      if (REGION === HOME_REGION) localStorage.removeItem("ftt.region");
+      else localStorage.setItem("ftt.region", JSON.stringify(REGION));
+    } catch (e) {}
+  }
+  var ZONE_NOTE = "심는 때 등 재배시기는 중부기준입니다. 영농에 참고하세요.";
+  // 마지막 줄에 한두 글자만 남으면 글자 사이를 조금 좁혀 윗줄에 담는다
+  function lines(e) {
+    var range = document.createRange(), t = e.firstChild, rows = [];
+    for (var i = 0; i < t.length; i++) {
+      if (/\s/.test(t.data[i])) continue;
+      range.setStart(t, i); range.setEnd(t, i + 1);
+      var top = range.getBoundingClientRect().top, row = rows[rows.length - 1];
+      if (!row || top - row.top > 5) rows.push(row = { top: top, text: "" });
+      row.text += t.data[i];
+    }
+    return rows;
+  }
+  function squeeze(e) {
+    e.style.letterSpacing = "";
+    var rows = lines(e), count = rows.length;
+    if (count < 2 || rows[count - 1].text.replace(/[.,!?]/g, "").length > 2) return;
+    for (var px = 0.2; px <= 1.4; px += 0.2) {
+      e.style.letterSpacing = "-" + px.toFixed(1) + "px";
+      if (lines(e).length < count) return;
+    }
+    e.style.letterSpacing = "";
+  }
+  function tidy(e) { // 화면 폭이 바뀔 때마다 다시 맞춘다
+    if (window.ResizeObserver) {
+      var width = 0;
+      new ResizeObserver(function () {
+        if (e.clientWidth && e.clientWidth !== width) { width = e.clientWidth; squeeze(e); }
+      }).observe(e);
+    }
+    return e;
+  }
+  var SIDO = { "서울특별시": "서울", "부산광역시": "부산", "대구광역시": "대구", "인천광역시": "인천", "대전광역시": "대전", "울산광역시": "울산", "세종특별자치시": "세종", "경기도": "경기", "강원특별자치도": "강원", "충청북도": "충북", "충청남도": "충남", "전북특별자치도": "전북", "전남광주통합특별시": "전남광주", "경상북도": "경북", "경상남도": "경남", "제주특별자치도": "제주" };
+  function sidoName(s) { return SIDO[s] || s; }
+  // 이름이 같은 곳(고성군)은 시·도를 붙인다
+  function regionName(r) { return r.name === "고성군" ? sidoName(r.sido) + " " + r.name : r.name; }
   var PREP_DAYS = 21; // 밭 준비: 심기 2~3주 전
   var DAY = 86400000;
 
@@ -12,7 +65,7 @@
   function classify(crops, today) {
     var out = { plant: [], prep: [], other: [], next: null };
     crops.forEach(function (c) {
-      var times = c.timing.filter(function (t) { return t.region === REGION.zone && t.task === "plant"; });
+      var times = c.timing.filter(function (t) { return t.region === TIMING_ZONE && t.task === "plant"; });
       var y = today.getFullYear();
       var now = times.filter(function (t) { return today >= day(y, t.start) && today <= day(y, t.end); });
       if (now.length) { out.plant.push({ crop: c, methods: now.map(function (t) { return t.method; }) }); return; }
@@ -2540,7 +2593,7 @@
     [["지금 심을 작물과 할 일"],
      ["작물별 재배 방법", "(작물 수는 계속 늘려 갈 예정입니다)"],
      ["사진·글·음성으로 남기는 내 기록"],
-     ["텃밭 지역 날씨와 농사 주의사항", "(지금은 충주시만 보이며, 전국으로 넓힐 예정입니다)"]
+     ["텃밭 지역 날씨와 농사 주의사항", "(첫 화면에서 내 지역을 고를 수 있습니다)"]
     ].forEach(function (x) {
       var li = el("li", x[0]);
       if (x[1]) li.appendChild(el("small", x[1]));
@@ -2568,6 +2621,7 @@
     else if (r.prep.length) say(now + "밭 준비할 때임", "오는 " + label(r.prep[0].start) + "부터 심기 시작");
     else if (r.next) say(now + "심는 철이 아님", "오는 " + label(r.next.date) + "부터 밭 준비 시작");
     else say("심는 때는 확인 중임");
+    if (REGION.zone !== TIMING_ZONE) box.appendChild(tidy(el("p", ZONE_NOTE, "note zone-note")));
     return box;
   }
 
@@ -2605,15 +2659,20 @@
     logo.src = "assets/icons/icon-192.png"; logo.alt = "새싹 그림";
     top.appendChild(logo);
     top.appendChild(el("h1", "텃밭에서 밥상까지"));
-    top.appendChild(el("p", REGION.name + " 기준입니다", "region"));
+    var where = el("div", "", "where");
+    where.appendChild(el("p", regionName(REGION) + " 기준입니다", "region"));
+    where.appendChild(button("지역 바꾸기", function () { location.hash = "region"; }, "small"));
+    top.appendChild(where);
+    if (REGION.zone !== TIMING_ZONE)
+      top.appendChild(tidy(el("p", ZONE_NOTE, "notice zone-note")));
     top.appendChild(el("p", (t.test ? "시험 날짜: " : "오늘: ") + t.date.getFullYear() + "년 " + label(t.date), "note"));
     app.appendChild(top);
     // 덩어리마다 연한 바탕색으로 구분한다
     function zone(name) { var z = el("section", "", "block " + name); app.appendChild(z); return z; }
     if (window.FTTWeather) {
       var sky = zone("weather");
-      sky.appendChild(el("h2", "날씨"));
-      sky.appendChild(window.FTTWeather.home());
+      sky.appendChild(el("h2", regionName(REGION) + " 날씨"));
+      sky.appendChild(window.FTTWeather.home(REGION.code));
     }
     // 백업 알림은 때가 됐을 때만 보인다
     if (backupDue(lastBackup(), firstDay(), t.date))
@@ -2635,6 +2694,46 @@
     tools.appendChild(button("앱 소개 다시 보기", function () { location.hash = "intro"; }, "quiet"));
     var about = zone("about");
     about.appendChild(el("p", "Copyright (c) 2026 aerojg. All rights reserved.", "note"));
+  }
+
+  // 지역 고르기: 시·도 다음에 시·군. 시·군이 하나뿐인 곳은 바로 정해진다
+  function regionScreen(sido) {
+    var box = el("div"), title = el("h1", "지역 고르기");
+    app.appendChild(title);
+    app.appendChild(box);
+    bottomBar(app, sido ? function () { location.hash = "region"; } : null);
+    function choose(r) { setRegion(r); location.hash = ""; }
+    function pickButton(text, on, onclick) {
+      var b = button((on ? "✓ " : "") + text, onclick, on ? "on" : "");
+      b.setAttribute("aria-pressed", String(on));
+      return b;
+    }
+    json("tools/regions.json").then(function (data) {
+      var list = data.regions, inSido = list.filter(function (r) { return r.sido === sido; });
+      var g = el("div", "", "grid three crops");
+      var byName = function (a, b) { return a.text.localeCompare(b.text, "ko"); };
+      var items;
+      if (!inSido.length) {
+        box.appendChild(el("p", "시·도를 고르세요.", "askq"));
+        var count = {};
+        list.forEach(function (r) { (count[r.sido] = count[r.sido] || []).push(r); });
+        items = Object.keys(count).map(function (s) {
+          return { text: sidoName(s), on: s === REGION.sido, go: function () {
+            if (count[s].length === 1) choose(count[s][0]);
+            else location.hash = "region/" + encodeURIComponent(s);
+          } };
+        });
+      } else {
+        box.appendChild(el("p", sidoName(sido) + "의 시·군을 고르세요.", "askq"));
+        items = inSido.map(function (r) {
+          return { text: r.name, on: r.sido === REGION.sido && r.name === REGION.name, go: function () { choose(r); } };
+        });
+      }
+      items.sort(byName).forEach(function (i) { g.appendChild(pickButton(i.text, i.on, i.go)); });
+      box.appendChild(g);
+    }).catch(function () {
+      box.appendChild(el("p", "지역 목록을 불러오지 못했습니다. 인터넷을 확인한 뒤 다시 눌러 주세요.", "notice"));
+    });
   }
 
   // M 기록 백업. 아래 [처음으로]는 스크롤해도 보인다
@@ -3020,7 +3119,8 @@
     var over = !!c && ["info", "photos", "photo", "notes", "note", "write", "photoadd", "voiceadd"].indexOf(part[1]) >= 0;
     var backup = !c && part[0] === "backup";
     var intro = part[0] === "intro" || (!part[0] && !introSeen());
-    var key = c ? c.id : backup ? "backup" : intro ? "intro" : "";
+    var region = !c && part[0] === "region";
+    var key = c ? c.id : backup ? "backup" : region ? "region" : intro ? "intro" : "";
 
     if (stopVoice) { stopVoice(); stopVoice = null; }
     dropUrls();
@@ -3028,6 +3128,7 @@
     if (!c || shown !== key) {
       app.textContent = "";
       if (c) cropScreen(c); else if (backup) backupScreen();
+      else if (region) regionScreen(decodeURIComponent(part[1] || ""));
       else if (intro) app.appendChild(introCard(crops.length, endIntro, introSeen()));
       else home();
       shown = key; readingAt = 0;
@@ -3082,7 +3183,7 @@
     });
   }
 
-  window.FTT = { classify: classify, load: load, photoGroups: photoGroups, plantStatus: plantStatus, addNote: addNote, emptyNotes: emptyNotes, photoName: photoName, guessStep: guessStep, stepMarks: stepMarks, pastSeasons: pastSeasons, setOutcome: setOutcome, emptySeasons: emptySeasons, startSeason: startSeason, currentSeason: currentSeason, setStage: setStage, stageOf: stageOf, clearStage: clearStage, stageLine: stageLine, loadSeasons: loadSeasons, loadPlant: loadPlant, ensureSeason: ensureSeason, shrink: shrink, photoDb: photoDb, coverBox: coverBox, coverList: coverList, backupData: backupData, journalData: journalData, makeBackup: makeBackup, backupDue: backupDue, crc32: crc32, readBackup: readBackup, mergeBackup: mergeBackup, applyMerge: applyMerge, isKakao: isKakao, externalUrl: externalUrl, installGuide: installGuide, introCard: introCard, introKey: introKey, todayBox: todayBox, cropList: cropList };
+  window.FTT = { tidy: tidy, classify: classify, load: load, photoGroups: photoGroups, plantStatus: plantStatus, addNote: addNote, emptyNotes: emptyNotes, photoName: photoName, guessStep: guessStep, stepMarks: stepMarks, pastSeasons: pastSeasons, setOutcome: setOutcome, emptySeasons: emptySeasons, startSeason: startSeason, currentSeason: currentSeason, setStage: setStage, stageOf: stageOf, clearStage: clearStage, stageLine: stageLine, loadSeasons: loadSeasons, loadPlant: loadPlant, ensureSeason: ensureSeason, shrink: shrink, photoDb: photoDb, coverBox: coverBox, coverList: coverList, backupData: backupData, journalData: journalData, makeBackup: makeBackup, backupDue: backupDue, crc32: crc32, readBackup: readBackup, mergeBackup: mergeBackup, applyMerge: applyMerge, isKakao: isKakao, externalUrl: externalUrl, installGuide: installGuide, introCard: introCard, introKey: introKey, todayBox: todayBox, cropList: cropList };
   app = document.getElementById("app");
   if (app && isKakao(navigator.userAgent)) {
     kakaoGate();

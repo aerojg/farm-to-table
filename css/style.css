@@ -5,6 +5,7 @@ main{max-width:640px;margin:0 auto;padding:12px 14px 40px}
 h1{font-size:28px;margin:8px 0;color:#1f4a1f}
 h2{font-size:23px;margin:26px 0 10px;padding-left:10px;border-left:8px solid #2f6b2f;color:#1f4a1f}
 .region,.note{margin:4px 0}
+.where{display:flex;flex-wrap:wrap;align-items:center;justify-content:center;gap:4px 10px}
 .notice{background:#fbe3cc;border:2px solid #8a4b12;border-radius:12px;padding:12px 14px;margin:14px 0}
 /* 잘 됐다는 알림은 주의(살구색)와 구별해 기록 색(연녹색)으로 */
 .notice.ok{background:#e6ead9;border-color:#2f6b2f}
@@ -298,3 +299,6 @@ h1.rec-title .rec-word{color:#1f4a1f}
 .grid.crops{gap:8px}
 .grid.crops>button{min-height:48px;padding:0 2px;line-height:1.15;margin-bottom:3px;box-shadow:0 3px 0 #2f6b2f;word-break:keep-all}
 .grid.crops>button small{display:block;font-size:15px;line-height:1.1;margin-top:0;letter-spacing:-.03em}
+.home-head .notice{color:#1d241a;text-align:left;margin:8px 0}
+/* 중부기준 안내와 영농 기상 안내는 줄을 끝까지 채우고 넘긴다 */
+.zone-note,.home-head .zone-note{word-break:break-all;text-align:left}
