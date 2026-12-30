@@ -1,7 +1,7 @@
 {
  "id": "chard",
  "name": "근대",
- "checked": "2026-12-25",
+ "checked": "2026-12-30",
  "timing": [
   {
    "region": "중부",
@@ -216,7 +216,7 @@
  "pests": [
   {
    "name": "균핵병",
-   "look": "확인 중",
+   "look": "잎과 밑동이 옅은 갈색으로 썩고 흰 곰팡이가 핍니다. 나중에 쥐똥 같은 검은 덩어리가 생깁니다. (상추 자료)",
    "first": "너무 습하지 않게 합니다.",
    "drugs": [
     {
@@ -878,6 +878,10 @@
   [
    "비료량 (농사로)",
    "https://www.nongsaro.go.kr/portal/ps/psb/psbl/workScheduleDtl.ps?menuId=PS00087&cntntsNo=30603"
+  ],
+  [
+   "균핵병 증상, 상추 (연구 자료)",
+   "https://koreascience.kr/article/JAKO200856450899185.pdf"
   ]
  ]
 }
