@@ -41,3 +41,13 @@ for cid, (old, new, sources) in T.items():
     d["sources"] += [x for x in sources if x[1] not in have]
     with open(path, "w", encoding="utf-8", newline="\n") as f:
         f.write(json.dumps(d, ensure_ascii=False, indent=1) + ("\n" if raw.endswith("\n") else ""))
+
+# 부추: 물 주는 간격의 출처를 확인하지 못해 표시를 붙인다 (2026-12-30)
+with open("data/chive.json", encoding="utf-8") as f:
+    d = json.load(f)
+for s in d["sections"]:
+    for b in s["blocks"]:
+        if b.get("text") == "일주일 간격으로 물을 줍니다.":
+            b["text"] = "일주일 간격으로 물을 줍니다. (확인 중)"
+with open("data/chive.json", "w", encoding="utf-8", newline="\n") as f:
+    json.dump(d, f, ensure_ascii=False, indent=1)
