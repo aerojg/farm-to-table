@@ -6,11 +6,14 @@
   var SAVE = "ftt.weather";
   var STALE = 36 * 3600000; // 받은 지 이보다 오래되면 예보를 숨긴다
   var FROST_MONTHS = [3, 4, 5, 9, 10, 11];
+  var COLD_MONTHS = [12, 1, 2];
   var WEEK = "일월화수목금토";
 
   var RULES = [
     { name: "서리·저온", tip: "부직포나 비닐로 덮을 준비를 하세요.",
       hit: function (d) { return d.min <= 0 && FROST_MONTHS.indexOf(+d.date.slice(5, 7)) >= 0; } },
+    { name: "한파", tip: "겨울 작물(마늘·양파·쪽파)의 짚이나 비닐 덮개를 살피세요.",
+      hit: function (d) { return d.min <= -12 && COLD_MONTHS.indexOf(+d.date.slice(5, 7)) >= 0; } },
     { name: "더위", tip: "낮 12~17시에는 밭일을 쉬세요.", hit: function (d) { return d.max >= 33; } },
     { name: "많은 비", tip: "물 빠질 고랑을 살피세요.", hit: function (d) { return d.rain3 >= 60 || d.rain12 >= 110; } },
     { name: "강한 바람", tip: "지지대와 덮개를 살피세요.", hit: function (d) { return d.wind >= 14; } }
@@ -79,7 +82,7 @@
     box = card;
     box.appendChild(el("h3", "이번 주 영농 기상"));
     if (!alerts.length) {
-      box.appendChild(el("p", "서리·더위·많은 비·강한 바람 주의에 해당하는 날은 없습니다."));
+      box.appendChild(el("p", "서리·한파·더위·많은 비·강한 바람 주의에 해당하는 날은 없습니다."));
       return;
     }
     alerts.forEach(function (a) {
