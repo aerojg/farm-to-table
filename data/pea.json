@@ -77,7 +77,19 @@
     },
     {
      "type": "p",
-     "text": "물 주는 간격: 확인 중"
+     "text": "물 주기: 가물면 고랑에 물을 댑니다. (농사로 자료)"
+    },
+    {
+     "type": "p",
+     "text": "거름 주기: 웃거름 없이 밑거름만 줍니다."
+    },
+    {
+     "type": "p",
+     "text": "풀 뽑기: 김매기를 하면서 흙을 북돋웁니다. (농사로 자료)"
+    },
+    {
+     "type": "p",
+     "text": "어릴 때 손이나 호미로 뿌리째 뽑습니다. 짚이나 부직포로 덮으면 덜 납니다. (텃밭 공통, 인천시 자료)"
     }
    ]
   },
@@ -277,6 +289,14 @@
   [
    "완두바구미 시기 (제주특별자치도 자료)",
    "https://agri.jeju.go.kr/files/board/%EC%8B%9D%EB%9F%89%EC%9E%91%EB%AC%BC%28%EC%99%84%EB%91%90%EC%BD%A9%29.pdf"
+  ],
+  [
+   "물 주기와 김매기 (농사로)",
+   "https://www.nongsaro.go.kr/portal/ps/psb/psbl/workScheduleDtl.ps?menuId=PS00087&cntntsNo=30710"
+  ],
+  [
+   "풀 뽑기 (인천시 농업기술센터)",
+   "https://www.incheon.go.kr/agro/AGRO021210"
   ]
  ]
 }

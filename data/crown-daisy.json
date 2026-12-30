@@ -116,7 +116,19 @@
     },
     {
      "type": "p",
-     "text": "거름 주기, 풀 뽑기: 확인 중"
+     "text": "가물 때는 잊지 말고 물을 줍니다. (농사로 자료)"
+    },
+    {
+     "type": "p",
+     "text": "뿌리가 내릴 때까지는 2~3일에 한 번, 그 뒤에는 일주일에 한 번쯤 흠뻑 줍니다. (텃밭 공통, 인천시 자료)"
+    },
+    {
+     "type": "p",
+     "text": "거름 주기: 심고 한 달쯤 뒤부터 웃거름을 2번 줍니다. (텃밭 공통, 인천시 자료)"
+    },
+    {
+     "type": "p",
+     "text": "풀 뽑기: 어릴 때 손이나 호미로 뿌리째 뽑습니다. 짚이나 부직포로 덮으면 덜 납니다. (텃밭 공통, 인천시 자료)"
     }
    ]
   },
@@ -543,7 +555,7 @@
  "recipeSource": "식품의약품안전처 조리식품의 레시피 DB",
  "sources": [
   [
-   "심는 때 (농사로)",
+   "심는 때와 비료량 (농사로)",
    "https://www.nongsaro.go.kr/portal/ps/psb/psbl/workScheduleDtl.ps?menuId=PS00087&cntntsNo=30630&sKidofcomdtySeCode=VC"
   ],
   [
@@ -555,8 +567,16 @@
    "https://agri.jeju.go.kr/files/board/%EC%97%BD%EC%B1%84%EB%A5%98%28%EC%91%A5%EA%B0%93%29.pdf"
   ],
   [
-   "비료량 (농사로)",
-   "https://www.nongsaro.go.kr/portal/ps/psb/psbl/workScheduleDtl.ps?menuId=PS00087&cntntsNo=30630"
+   "물 주기 (인천시 농업기술센터)",
+   "https://www.incheon.go.kr/agro/AGRO021208"
+  ],
+  [
+   "웃거름 (인천시 농업기술센터)",
+   "https://www.incheon.go.kr/agro/AGRO021204"
+  ],
+  [
+   "풀 뽑기 (인천시 농업기술센터)",
+   "https://www.incheon.go.kr/agro/AGRO021210"
   ]
  ]
 }

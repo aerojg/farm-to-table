@@ -157,7 +157,11 @@
     },
     {
      "type": "p",
-     "text": "거름 주기, 풀 뽑기: 확인 중"
+     "text": "거름 주기: 웃거름을 10일 간격으로 줍니다. (농사로 자료)"
+    },
+    {
+     "type": "p",
+     "text": "풀 뽑기: 어릴 때 손이나 호미로 뿌리째 뽑습니다. 짚이나 부직포로 덮으면 덜 납니다. (텃밭 공통, 인천시 자료)"
     }
    ]
   },
@@ -1608,6 +1612,14 @@
   [
    "비료량 (충주시 농업기술센터)",
    "https://www.chungju.go.kr/cja/contents.do?key=986"
+  ],
+  [
+   "웃거름 (농사로)",
+   "https://www.nongsaro.go.kr/portal/ps/psb/psbl/workScheduleDtl.ps?menuId=PS00087&cntntsNo=30624"
+  ],
+  [
+   "풀 뽑기 (인천시 농업기술센터)",
+   "https://www.incheon.go.kr/agro/AGRO021210"
   ]
  ]
 }

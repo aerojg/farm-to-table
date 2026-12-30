@@ -9,7 +9,7 @@ NS="https://www.nongsaro.go.kr/portal/ps/psb/psbl/workScheduleDtl.ps?menuId=PS00
 CU=["비료량 (충주시 농업기술센터)","https://www.chungju.go.kr/cja/contents.do?key=986"]
 T={
 "lettuce":([head(435,300,215,CJ),HALF],CU),
-"crown-daisy":([head(300,400,120,"농사로"),"밑거름: 요소 200g, 용성인비 400g, 염화가리 70g","웃거름 2번: 한 번에 요소 50g, 두 번째에는 염화가리 50g도 함께"],["비료량 (농사로)",NS+"30630"]),
+"crown-daisy":([head(300,400,120,"농사로"),"밑거름: 요소 200g, 용성인비 400g, 염화가리 70g","웃거름 2번: 한 번에 요소 50g, 두 번째에는 염화가리 50g도 함께"],None),
 "chicory":([head(320,150,200,CJ),HALF],CU),
 "kale":([head(280,150,90,CJ+" 시설재배"),HALF],CU),
 "chard":([head(330,550,180,"농사로"),"밑거름: 요소 150g, 용성인비 550g, 염화가리 80g","웃거름 2번: 한 번에 요소 90g, 염화가리 50g"],["비료량 (농사로)",NS+"30603"]),
