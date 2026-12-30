@@ -75,7 +75,7 @@
     {
      "type": "img",
      "src": "assets/drawings/planting-watermelon.svg",
-     "alt": "수박 심는 간격과 덩굴 3개 키우기 그림",
+     "alt": "수박 심기, 두둑, 밭 전체, 덩굴 키우기 그림",
      "caption": "설명 그림 (AI 작성)"
     }
    ]
@@ -2208,6 +2208,10 @@
   [
    "덩굴 정리·착과·수확 (제주 농업기술원)",
    "https://agri.jeju.go.kr/files/board/%EA%B3%BC%EC%B1%84%EB%A5%98(%EC%88%98%EB%B0%95).pdf"
+  ],
+  [
+   "두둑과 고랑, 텃밭 공통 (인천시 농업기술센터)",
+   "https://www.incheon.go.kr/agro/AGRO021205"
   ]
  ]
 }

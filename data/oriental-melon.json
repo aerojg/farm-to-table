@@ -75,7 +75,7 @@
     {
      "type": "img",
      "src": "assets/drawings/planting-oriental-melon.svg",
-     "alt": "참외 순지르기와 열매 달리는 자리 그림",
+     "alt": "참외 심기, 두둑, 밭 전체, 덩굴 키우기 그림",
      "caption": "설명 그림 (AI 작성)"
     }
    ]
@@ -6272,6 +6272,10 @@
   [
    "보관 (농사로)",
    "https://www.nongsaro.go.kr/portal/ps/psr/psrb/monthFdmtDtl.ps?cntntsNo=208446"
+  ],
+  [
+   "두둑과 고랑, 텃밭 공통 (인천시 농업기술센터)",
+   "https://www.incheon.go.kr/agro/AGRO021205"
   ]
  ]
 }

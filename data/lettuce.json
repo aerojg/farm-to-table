@@ -1,7 +1,7 @@
 {
  "id": "lettuce",
  "name": "상추",
- "checked": "2026-12-23",
+ "checked": "2026-12-30",
  "timing": [
   {
    "region": "중부",
@@ -93,7 +93,7 @@
     {
      "type": "img",
      "src": "assets/drawings/planting-lettuce.svg",
-     "alt": "상추 심는 간격 그림",
+     "alt": "상추 심기, 두둑과 고랑, 밭 전체 그림",
      "caption": "설명 그림 (AI 작성)"
     },
     {
@@ -1620,6 +1620,10 @@
   [
    "풀 뽑기 (인천시 농업기술센터)",
    "https://www.incheon.go.kr/agro/AGRO021210"
+  ],
+  [
+   "두둑과 고랑, 텃밭 공통 (인천시 농업기술센터)",
+   "https://www.incheon.go.kr/agro/AGRO021205"
   ]
  ]
 }

@@ -66,7 +66,7 @@
     {
      "type": "img",
      "src": "assets/drawings/planting-kimchi-cabbage.svg",
-     "alt": "김장배추 모종 심는 간격 그림",
+     "alt": "김장배추 심기, 두둑과 고랑, 밭 전체 그림",
      "caption": "설명 그림 (AI 작성)"
     }
    ]
@@ -11250,6 +11250,10 @@
   [
    "이랑 너비·포기 사이 (농사로)",
    "https://www.nongsaro.go.kr/portal/ps/psb/psbl/workScheduleDtl.ps?menuId=PS00087&cntntsNo=30618"
+  ],
+  [
+   "두둑과 고랑, 텃밭 공통 (인천시 농업기술센터)",
+   "https://www.incheon.go.kr/agro/AGRO021205"
   ]
  ]
 }

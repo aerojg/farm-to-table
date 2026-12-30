@@ -61,6 +61,12 @@
       "한곳에 2~4알, 흙 3~4cm 덮기",
       "싹이 나면 2포기만 남깁니다."
      ]
+    },
+    {
+     "type": "img",
+     "src": "assets/drawings/planting-pea.svg",
+     "alt": "완두콩 심기, 두둑과 고랑, 밭 전체 그림",
+     "caption": "설명 그림 (AI 작성)"
     }
    ]
   },
@@ -309,6 +315,10 @@
   [
    "일반 정보: 완두콩 보관 (다음 카페)",
    "https://m.cafe.daum.net/recpark/N7n4/1274"
+  ],
+  [
+   "두둑과 고랑, 텃밭 공통 (인천시 농업기술센터)",
+   "https://www.incheon.go.kr/agro/AGRO021205"
   ]
  ]
 }

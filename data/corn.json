@@ -67,7 +67,7 @@
     {
      "type": "img",
      "src": "assets/drawings/planting-corn.svg",
-     "alt": "옥수수 씨 뿌리는 간격 그림",
+     "alt": "옥수수 심기, 두둑과 고랑, 밭 전체 그림",
      "caption": "설명 그림 (AI 작성)"
     }
    ]
@@ -1286,6 +1286,10 @@
   [
    "찌기·냉동 보관 (농촌진흥청)",
    "https://rda.go.kr/middlePopOpenPopNongsaroDBView.do?no=1419"
+  ],
+  [
+   "두둑과 고랑, 텃밭 공통 (인천시 농업기술센터)",
+   "https://www.incheon.go.kr/agro/AGRO021205"
   ]
  ]
 }

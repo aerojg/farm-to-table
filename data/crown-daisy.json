@@ -104,6 +104,12 @@
      "type": "p",
      "text": "모종 심는 간격: 포기 사이 20~25cm (농사로의 씨 뿌리기 기준)",
      "only": "모종"
+    },
+    {
+     "type": "img",
+     "src": "assets/drawings/planting-crown-daisy.svg",
+     "alt": "쑥갓 심기, 두둑과 고랑, 밭 전체 그림",
+     "caption": "설명 그림 (AI 작성)"
     }
    ]
   },
@@ -577,6 +583,14 @@
   [
    "풀 뽑기 (인천시 농업기술센터)",
    "https://www.incheon.go.kr/agro/AGRO021210"
+  ],
+  [
+   "두둑과 고랑, 텃밭 공통 (인천시 농업기술센터)",
+   "https://www.incheon.go.kr/agro/AGRO021205"
+  ],
+  [
+   "모종 심는 깊이 (농사로)",
+   "https://www.nongsaro.go.kr/portal/ps/psb/psby/vodPlay.ps?mvpNo=1806"
   ]
  ]
 }

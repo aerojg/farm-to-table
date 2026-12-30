@@ -67,7 +67,7 @@
     {
      "type": "img",
      "src": "assets/drawings/planting-scallion.svg",
-     "alt": "씨쪽파 심는 간격과 깊이 그림",
+     "alt": "씨쪽파 심기, 두둑과 고랑, 밭 전체 그림",
      "caption": "설명 그림 (AI 작성)"
     }
    ]
@@ -2556,6 +2556,10 @@
   [
    "수확·석회 (농사로)",
    "https://www.nongsaro.go.kr/portal/ps/psb/psbl/workScheduleDtl.ps?menuId=PS00087&cntntsNo=30639"
+  ],
+  [
+   "두둑과 고랑, 텃밭 공통 (인천시 농업기술센터)",
+   "https://www.incheon.go.kr/agro/AGRO021205"
   ]
  ]
 }

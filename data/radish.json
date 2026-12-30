@@ -61,13 +61,14 @@
      "items": [
       "이랑 사이 60~70cm, 포기 사이 25~30cm",
       "한 곳에 씨 3~4알을 뿌립니다.",
+      "씨 위에 흙을 2cm쯤 덮습니다.",
       "씨 뿌린 직후 물을 줍니다."
      ]
     },
     {
      "type": "img",
      "src": "assets/drawings/planting-radish.svg",
-     "alt": "무 씨 뿌리는 간격과 솎기 그림",
+     "alt": "무 심기, 두둑과 고랑, 밭 전체 그림",
      "caption": "설명 그림 (AI 작성)"
     }
    ]
@@ -5256,6 +5257,14 @@
   [
    "웃거름·수확 (농사로 영상)",
    "https://www.nongsaro.go.kr/portal/ps/psb/psby/vodPlay.ps?mvpNo=330"
+  ],
+  [
+   "두둑과 고랑, 텃밭 공통 (인천시 농업기술센터)",
+   "https://www.incheon.go.kr/agro/AGRO021205"
+  ],
+  [
+   "씨 뿌리는 깊이 (인천시 농업기술센터)",
+   "https://www.incheon.go.kr/agro/AGRO021207"
   ]
  ]
 }

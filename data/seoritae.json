@@ -68,7 +68,7 @@
     {
      "type": "img",
      "src": "assets/drawings/planting-seoritae.svg",
-     "alt": "서리태 심는 간격과 순지르기 그림",
+     "alt": "서리태 심기, 두둑과 고랑, 밭 전체 그림",
      "caption": "설명 그림 (AI 작성)"
     }
    ]
@@ -3961,6 +3961,10 @@
   [
    "밥밑콩 심는 때 (농사로)",
    "https://www.nongsaro.go.kr/portal/ps/psb/psbb/farmUseTechDtl.ps?menuId=PS00072&farmPrcuseSeqNo=100000146558"
+  ],
+  [
+   "두둑과 고랑, 텃밭 공통 (인천시 농업기술센터)",
+   "https://www.incheon.go.kr/agro/AGRO021205"
   ]
  ]
 }

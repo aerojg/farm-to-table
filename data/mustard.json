@@ -61,7 +61,7 @@
     {
      "type": "img",
      "src": "assets/drawings/planting-mustard.svg",
-     "alt": "갓 줄뿌림 간격 그림",
+     "alt": "갓 심기, 두둑과 고랑, 밭 전체 그림",
      "caption": "설명 그림 (AI 작성)"
     }
    ]
@@ -1801,6 +1801,10 @@
   [
    "수확 (농사로 영상)",
    "https://www.nongsaro.go.kr/portal/ps/psb/psby/vodPlay.ps?mvpNo=698&menuId=PS65512"
+  ],
+  [
+   "두둑과 고랑, 텃밭 공통 (인천시 농업기술센터)",
+   "https://www.incheon.go.kr/agro/AGRO021205"
   ]
  ]
 }

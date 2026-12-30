@@ -1,7 +1,7 @@
 {
  "id": "carrot",
  "name": "당근",
- "checked": "2026-12-25",
+ "checked": "2026-12-30",
  "timing": [
   {
    "region": "중부",
@@ -79,6 +79,12 @@
       "줄 사이 20cm, 8~10cm마다 3~4알",
       "흙을 0.5~1cm 덮고 물을 줍니다."
      ]
+    },
+    {
+     "type": "img",
+     "src": "assets/drawings/planting-carrot.svg",
+     "alt": "당근 심기, 두둑과 고랑, 밭 전체 그림",
+     "caption": "설명 그림 (AI 작성)"
     }
    ]
   },
@@ -971,6 +977,10 @@
   [
    "비료량 (농사로)",
    "https://www.nongsaro.go.kr/portal/ps/psb/psbl/workScheduleDtl.ps?menuId=PS00087&cntntsNo=30605"
+  ],
+  [
+   "두둑과 고랑, 텃밭 공통 (인천시 농업기술센터)",
+   "https://www.incheon.go.kr/agro/AGRO021205"
   ]
  ]
 }

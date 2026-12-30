@@ -56,13 +56,14 @@
      "items": [
       "잎이 4장쯤이고 밑동 굵기가 6~7.5mm인 모종을 고릅니다. 너무 큰 모종은 꽃대가 오르기 쉽습니다.",
       "줄 사이 15~20cm, 포기 사이 10~15cm",
+      "3cm쯤 깊이로 곧게 세워 심습니다.",
       "심은 뒤 물을 줍니다."
      ]
     },
     {
      "type": "img",
      "src": "assets/drawings/planting-onion.svg",
-     "alt": "양파 모종 심는 간격 그림",
+     "alt": "양파 모종 심기, 두둑과 고랑, 밭 전체 그림",
      "caption": "설명 그림 (AI 작성)"
     }
    ]
@@ -6050,6 +6051,14 @@
   [
    "심는 때·모종·간격·거름·수확 (농사로)",
    "https://www.nongsaro.go.kr/portal/ps/psb/psbl/workScheduleDtl.ps?menuId=PS00087&cntntsNo=30633"
+  ],
+  [
+   "두둑과 고랑, 텃밭 공통 (인천시 농업기술센터)",
+   "https://www.incheon.go.kr/agro/AGRO021205"
+  ],
+  [
+   "양파 심는 깊이 (농촌진흥청)",
+   "https://www.rda.go.kr/middlePopOpenPopNongsaroDBView.do?no=1053"
   ]
  ]
 }

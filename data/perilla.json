@@ -67,7 +67,7 @@
     {
      "type": "img",
      "src": "assets/drawings/planting-perilla.svg",
-     "alt": "들깨 심는 간격 그림",
+     "alt": "들깨 심기, 두둑과 고랑, 밭 전체 그림",
      "caption": "설명 그림 (AI 작성)"
     }
    ]
@@ -245,6 +245,10 @@
   [
    "파종 때·간격·거름·수확·병해충 (농사로)",
    "https://www.nongsaro.go.kr/portal/ps/psb/psbl/workScheduleDtl.ps?menuId=PS00087&cntntsNo=30703"
+  ],
+  [
+   "두둑과 고랑, 텃밭 공통 (인천시 농업기술센터)",
+   "https://www.incheon.go.kr/agro/AGRO021205"
   ]
  ]
 }

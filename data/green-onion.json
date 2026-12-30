@@ -87,9 +87,16 @@
      "type": "list",
      "items": [
       "이랑 간격 75~85cm에 골을 팝니다.",
+      "골은 15cm쯤 깊이로 팝니다. (일반 정보 · 확인 필요)",
       "한 포기씩 세워 심는 것이 가장 좋습니다. 2~3포기씩이면 7~12cm 간격으로 심습니다.",
       "흙을 1~3cm 덮습니다. (너무 깊지 않게)"
      ]
+    },
+    {
+     "type": "img",
+     "src": "assets/drawings/planting-green-onion.svg",
+     "alt": "대파 모종 심기, 골과 이랑, 북주기 그림",
+     "caption": "설명 그림 (AI 작성)"
     }
    ]
   },
@@ -2544,6 +2551,14 @@
   [
    "손으로 잡기, 해충 공통 안내 (인천시 농업기술센터)",
    "https://www.incheon.go.kr/agro/AGRO021211"
+  ],
+  [
+   "일반 정보: 대파 골 깊이 (심플레이)",
+   "https://shimplay.com/crops/green-onion"
+  ],
+  [
+   "일반 정보: 대파 골 깊이 (경험담 블로그)",
+   "https://green.hspapa.kr/479"
   ]
  ]
 }

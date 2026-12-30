@@ -68,7 +68,7 @@
     {
      "type": "img",
      "src": "assets/drawings/planting-ginger.svg",
-     "alt": "씨생강을 싹이 위로 가게 심는 깊이와 간격 그림",
+     "alt": "생강 심기, 두둑과 고랑, 밭 전체 그림",
      "caption": "설명 그림 (AI 작성)"
     }
    ]
@@ -1565,6 +1565,10 @@
   [
    "수확·보관 (농촌진흥청)",
    "https://www.rda.go.kr/middlePopOpenPopNongsaroDBView.do?no=1060"
+  ],
+  [
+   "두둑과 고랑, 텃밭 공통 (인천시 농업기술센터)",
+   "https://www.incheon.go.kr/agro/AGRO021205"
   ]
  ]
 }

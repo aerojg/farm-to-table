@@ -57,13 +57,14 @@
      "items": [
       "병이 없고 단단한 쪽을 씨마늘로 씁니다.",
       "줄 사이 15~20cm, 포기 사이 10~12cm",
+      "골을 6~7cm 깊이로 파고 심습니다.",
       "뾰족한 쪽이 위로 가게 심습니다."
      ]
     },
     {
      "type": "img",
      "src": "assets/drawings/planting-garlic.svg",
-     "alt": "씨마늘 심는 간격 그림",
+     "alt": "씨마늘 심기, 두둑과 고랑, 밭 전체 그림",
      "caption": "설명 그림 (AI 작성)"
     }
    ]
@@ -7505,6 +7506,14 @@
   [
    "심는 때·간격·거름·수확 (농사로)",
    "https://www.nongsaro.go.kr/portal/ps/psb/psbl/workScheduleDtl.ps?menuId=PS00087&cntntsNo=30611"
+  ],
+  [
+   "두둑과 고랑, 텃밭 공통 (인천시 농업기술센터)",
+   "https://www.incheon.go.kr/agro/AGRO021205"
+  ],
+  [
+   "마늘 심는 깊이 (농촌진흥청)",
+   "https://www.rda.go.kr/webzine/2020/10/sub4-2.html"
   ]
  ]
 }

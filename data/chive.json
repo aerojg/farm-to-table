@@ -1,7 +1,7 @@
 {
  "id": "chive",
  "name": "부추",
- "checked": "2026-12-25",
+ "checked": "2026-12-30",
  "timing": [
   {
    "region": "중부",
@@ -75,6 +75,12 @@
     {
      "type": "p",
      "text": "줄 사이 20cm, 포기 사이 20cm"
+    },
+    {
+     "type": "img",
+     "src": "assets/drawings/planting-chive.svg",
+     "alt": "부추 심기, 두둑과 고랑, 밭 전체 그림",
+     "caption": "설명 그림 (AI 작성)"
     }
    ]
   },
@@ -979,6 +985,14 @@
   [
    "비료량 (충주시 농업기술센터)",
    "https://www.chungju.go.kr/cja/contents.do?key=986"
+  ],
+  [
+   "두둑과 고랑, 텃밭 공통 (인천시 농업기술센터)",
+   "https://www.incheon.go.kr/agro/AGRO021205"
+  ],
+  [
+   "모종 심는 깊이 (농사로)",
+   "https://www.nongsaro.go.kr/portal/ps/psb/psby/vodPlay.ps?mvpNo=1806"
   ]
  ]
 }

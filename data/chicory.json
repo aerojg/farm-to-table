@@ -95,6 +95,12 @@
     {
      "type": "p",
      "text": "본잎 3~5장 모종을 20×20cm 간격으로 심습니다."
+    },
+    {
+     "type": "img",
+     "src": "assets/drawings/planting-chicory.svg",
+     "alt": "치커리 심기, 두둑과 고랑, 밭 전체 그림",
+     "caption": "설명 그림 (AI 작성)"
     }
    ]
   },
@@ -854,6 +860,14 @@
   [
    "균핵병 증상, 상추 (연구 자료)",
    "https://koreascience.kr/article/JAKO200856450899185.pdf"
+  ],
+  [
+   "두둑과 고랑, 텃밭 공통 (인천시 농업기술센터)",
+   "https://www.incheon.go.kr/agro/AGRO021205"
+  ],
+  [
+   "모종 심는 깊이 (농사로)",
+   "https://www.nongsaro.go.kr/portal/ps/psb/psby/vodPlay.ps?mvpNo=1806"
   ]
  ]
 }
