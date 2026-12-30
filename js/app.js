@@ -2488,26 +2488,12 @@
     return b;
   }
 
-  // 처음 10가지는 바로 보이고, 뒤에 더하는 작물은 [더 많은 작물 펼쳐 보기] 안에 둔다
-  var FIRST_CROPS = 10, moreOpen = false;
+  // 가나다순으로 한 줄에 3개씩 모두 보인다
   function cropList(items) {
-    var box = el("div");
-    function grid(list) {
-      var g = el("div", "", "grid");
-      list.forEach(function (i) { g.appendChild(cropButton(i)); });
-      return g;
-    }
-    box.appendChild(grid(items.slice(0, FIRST_CROPS)));
-    if (items.length <= FIRST_CROPS) return box;
-    var more = grid(items.slice(FIRST_CROPS));
-    var b = button("", function () { moreOpen = !moreOpen; draw(); }, "wide gap");
-    function draw() {
-      more.hidden = !moreOpen;
-      b.textContent = moreOpen ? "추가 작물 접기 ▲" : "더 많은 작물 펼쳐 보기 ▼";
-      b.setAttribute("aria-expanded", String(moreOpen));
-    }
-    more.className = "grid gap";
-    box.appendChild(b); box.appendChild(more); draw();
+    var box = el("div"), g = el("div", "", "grid three crops");
+    items.slice().sort(function (x, y) { return x.crop.name.localeCompare(y.crop.name, "ko"); })
+      .forEach(function (i) { g.appendChild(cropButton(i)); });
+    box.appendChild(g);
     return box;
   }
 
