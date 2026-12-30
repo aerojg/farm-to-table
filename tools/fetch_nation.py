@@ -11,7 +11,7 @@ from test_kma import KST, call, mid_time, short_base
 
 WORKERS = 5          # 동시에 받는 수
 PAUSE = 60           # 실패한 것을 한 번 더 받기 전에 쉬는 시간(초)
-LIMIT = 18 * 60      # 이 시간이 지나면 더 받지 않고 지금까지 받은 것을 올린다(초)
+LIMIT = 30 * 60      # 이 시간이 지나면 더 받지 않고 지금까지 받은 것을 올린다(초)
 SKIP = "충주시"
 SHORT = "VilageFcstInfoService_2.0/getVilageFcst"
 MID = {"temp": "MidFcstInfoService/getMidTa", "land": "MidFcstInfoService/getMidLandFcst"}
