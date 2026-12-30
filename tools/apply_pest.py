@@ -22,6 +22,29 @@ T = {
         [["균핵병 증상, 상추 (연구 자료)", "https://koreascience.kr/article/JAKO200856450899185.pdf"]]),
 }
 
+# 남은 6곳 (2026-12-30): 국내 작물별 자료가 없어 해외·다른 작물 자료를 '확인 필요'로 표시한다.
+NEED = " · 확인 필요)"
+
+def add(cid, pests, sources):
+    old = T.setdefault(cid, ({}, []))
+    for name, cells in pests.items():
+        old[0].setdefault(name, {}).update(cells)
+    old[1].extend(sources)
+
+add("chard", {"반점병": {"look": "둥근 점이 생기고 가운데는 옅은 황갈색, 테두리는 진갈색~자주색입니다. 점이 합쳐지면 잎이 마릅니다. (사탕무·근대 해외 자료" + NEED}},
+    [["갈색무늬 반점, 근대도 걸리는 병균 (미국 북서부 병해 안내서, 영문)", "https://pnwhandbooks.org/node/2264/print"],
+     ["갈색무늬 반점 증상, 사탕무 (미국 미시간주립대, 영문)", "https://www.canr.msu.edu/resources/cercospora-leaf-spot-of-sugarbeet"]])
+add("chicory", {"세균성부패병": {"look": "겉잎에 검은 갈색의 고르지 않은 점이 생기고 표면이 번들거립니다. (상추 일본 자료" + NEED},
+               "탄저병": {"look": "땅 가까운 잎에 젖은 듯한 작은 점이 생겨 둥글게 커지고, 주황~갈색으로 변합니다. (상추 프랑스 자료" + NEED}},
+    [["세균성 부패, 상추 (일본 이바라키현, 일문)", "https://www.pref.ibaraki.jp/nourinsuisan/nosose/byobo/boujosidou/shiryoshitsu/shiryo-retasu-huhai.html"],
+     ["탄저병 증상, 상추 (프랑스 INRAE, 영문)", "https://ephytia.inrae.fr/en/C/5849/Salads-Main-symptoms"]])
+add("pea", {"완두바구미": {"look": "3~5mm의 검정~갈색 벌레로 등에 흰 지그재그 무늬가 있습니다. 꽃 필 때 생깁니다. (해외 자료" + NEED}},
+    [["완두바구미 모양 (미국 캘리포니아대, 영문)", "https://ipm.ucanr.edu/home-and-landscape/pea-weevil"],
+     ["완두바구미 크기 (영국 딱정벌레 자료, 영문)", "https://www.coleoptera.org.uk/node/13136"]])
+add("crown-daisy", {"잎마름병": {"look": "쑥갓 기준 설명을 찾지 못했습니다. 잎 사진을 들고 농업기술센터에 문의하세요.",
+                             "first": "병든 잎을 일찍 따서 땅에 깊이 묻습니다. (토마토 잎 병 일반 정보" + NEED}},
+    [["일반 정보: 병든 잎 치우기, 토마토 자료 (농촌진흥청)", "https://www.rda.go.kr/webzine/2020/10/sub2-4.html"]])
+
 for cid, (pests, sources) in T.items():
     path = f"data/{cid}.json"
     raw = open(path, encoding="utf-8").read()

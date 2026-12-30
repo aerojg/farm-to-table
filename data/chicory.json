@@ -517,13 +517,13 @@
   },
   {
    "name": "세균성부패병",
-   "look": "확인 중",
+   "look": "겉잎에 검은 갈색의 고르지 않은 점이 생기고 표면이 번들거립니다. (상추 일본 자료 · 확인 필요)",
    "first": "돌려짓기를 합니다.",
    "drugs": []
   },
   {
    "name": "탄저병",
-   "look": "확인 중",
+   "look": "땅 가까운 잎에 젖은 듯한 작은 점이 생겨 둥글게 커지고, 주황~갈색으로 변합니다. (상추 프랑스 자료 · 확인 필요)",
    "first": "돌려짓기를 합니다.",
    "drugs": []
   },
@@ -868,6 +868,14 @@
   [
    "모종 심는 깊이 (농사로)",
    "https://www.nongsaro.go.kr/portal/ps/psb/psby/vodPlay.ps?mvpNo=1806"
+  ],
+  [
+   "세균성 부패, 상추 (일본 이바라키현, 일문)",
+   "https://www.pref.ibaraki.jp/nourinsuisan/nosose/byobo/boujosidou/shiryoshitsu/shiryo-retasu-huhai.html"
+  ],
+  [
+   "탄저병 증상, 상추 (프랑스 INRAE, 영문)",
+   "https://ephytia.inrae.fr/en/C/5849/Salads-Main-symptoms"
   ]
  ]
 }

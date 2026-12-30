@@ -459,7 +459,7 @@
   },
   {
    "name": "반점병",
-   "look": "확인 중",
+   "look": "둥근 점이 생기고 가운데는 옅은 황갈색, 테두리는 진갈색~자주색입니다. 점이 합쳐지면 잎이 마릅니다. (사탕무·근대 해외 자료 · 확인 필요)",
    "first": "병든 포기를 뽑아냅니다.",
    "drugs": []
   },
@@ -896,6 +896,14 @@
   [
    "모종 심는 깊이 (농사로)",
    "https://www.nongsaro.go.kr/portal/ps/psb/psby/vodPlay.ps?mvpNo=1806"
+  ],
+  [
+   "갈색무늬 반점, 근대도 걸리는 병균 (미국 북서부 병해 안내서, 영문)",
+   "https://pnwhandbooks.org/node/2264/print"
+  ],
+  [
+   "갈색무늬 반점 증상, 사탕무 (미국 미시간주립대, 영문)",
+   "https://www.canr.msu.edu/resources/cercospora-leaf-spot-of-sugarbeet"
   ]
  ]
 }
