@@ -1,7 +1,7 @@
 {
  "id": "green-onion",
  "name": "대파",
- "checked": "2026-12-25",
+ "checked": "2026-12-30",
  "timing": [
   {
    "region": "중부",
@@ -202,7 +202,7 @@
     },
     {
      "type": "p",
-     "text": "손질·보관: 확인 중"
+     "text": "손질·보관: 뿌리와 시든 잎을 다듬고 물기를 없앱니다. 키친타월에 싸서 냉장해 일주일 안에 씁니다. 오래 두려면 썰어 냉동하고 1개월 안에, 녹이지 않고 씁니다. (일반 정보 · 확인 필요)"
     },
     {
      "type": "recipes"
@@ -2526,12 +2526,20 @@
    "https://www.rda.go.kr/middlePopOpenPopNongsaroDBView.do?no=2353"
   ],
   [
-   "파밤나방 (농촌진흥청)",
+   "대파 병해충 방제 (농촌진흥청)",
    "https://www.rda.go.kr/middlePopOpenPopNongsaroDBView.do?no=1692"
   ],
   [
    "비료량 (충주시 농업기술센터)",
    "https://www.chungju.go.kr/cja/contents.do?key=986"
+  ],
+  [
+   "일반 정보: 대파 보관 (위키트리)",
+   "https://www.wikitree.co.kr/articles/1175103"
+  ],
+  [
+   "일반 정보: 대파 보관 (레이디경향)",
+   "https://lady.khan.co.kr/cooking/article/202603241539001"
   ]
  ]
 }

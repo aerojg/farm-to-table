@@ -142,7 +142,7 @@
     },
     {
      "type": "p",
-     "text": "보관: 확인 중. 딴 뒤 오래 두지 않고 먹습니다."
+     "text": "보관: 깨끗이 씻어 신문지와 비닐봉지에 싸서 냉장하고, 7일 안에 먹습니다. (농사로 자료)"
     },
     {
      "type": "recipes"
@@ -6268,6 +6268,10 @@
   [
    "손자덩굴에 열매 달기 (농사로 영상)",
    "https://www.nongsaro.go.kr/portal/ps/psb/psby/vodPlay.ps?mvpNo=443&mvpClipNo=&menuId=PS00069&cntntsNo=93173"
+  ],
+  [
+   "보관 (농사로)",
+   "https://www.nongsaro.go.kr/portal/ps/psr/psrb/monthFdmtDtl.ps?cntntsNo=208446"
   ]
  ]
 }
