@@ -3,14 +3,10 @@
 이 앱에 쓰인 **내가 만들지 않은 것**(글꼴, 이미지, 효과음, 아이콘, 라이브러리, 외부 문구 등)의
 출처와 이용 조건을 기록합니다. 상업 이용이나 스토어 등록 전에 이 표를 기준으로 확인합니다.
 
-> 새 앱에서는 아래 표의 예시 줄을 지우고 실제 자산만 적습니다.
-> 자산을 넣을 때마다 바로 한 줄을 추가합니다(나중에 몰아서 적으면 출처를 잊습니다).
-
 ## 사용 중인 자산
 
 | 번호 | 종류 | 이름 | 출처(주소) | 이용 조건(라이선스) | 상업 이용 | 확인한 날 | 파일 위치 |
 |---|---|---|---|---|---|---|---|
-| 예시 | 글꼴 | (글꼴 이름) | (내려받은 곳 주소) | (조건 이름) | 가능/불가/확인 필요 | 2026-00-00 | app/assets/... |
 | 1 | 사진 | 상추 (한국농수산식품유통공사, 2018) | https://www.kogl.or.kr/recommend/recommendDivView.do?recommendIdx=13035&division=img | 공공누리 제1유형(출처표시) | 가능 | 2026-12-23 | assets/photos/lettuce-red.jpg |
 | 2 | 사진 | 상추 (한국농수산식품유통공사, 2019) | https://www.kogl.or.kr/recommend/recommendDivView.do?recommendIdx=11485&division=img | 공공누리 제1유형(출처표시) | 가능 | 2026-12-23 | assets/photos/lettuce-basket.jpg |
 | 3 | 사진 | 쑥갓 (한국농수산식품유통공사, 2018) | https://www.kogl.or.kr/recommend/recommendDivView.do?recommendIdx=12883&division=img | 공공누리 제1유형(출처표시) | 가능 | 2026-12-24 | assets/photos/crown-daisy.jpg |
@@ -21,10 +17,11 @@
 | 8 | 사진 | 감자 (한국농수산식품유통공사, 2018) | https://www.kogl.or.kr/recommend/recommendDivView.do?recommendIdx=33196&division=img | 공공누리 제1유형(출처표시) | 가능 | 2026-12-24 | assets/photos/potato.jpg |
 | 9 | 사진 | 대파 (한국농수산식품유통공사, 2019) | https://www.kogl.or.kr/recommend/recommendDivView.do?recommendIdx=11157&division=img | 공공누리 제1유형(출처표시) | 가능 | 2026-12-24 | assets/photos/green-onion.jpg |
 | 10 | 사진 | 큰이십팔점박이무당벌레 (국립생태원, 2025) | https://www.kogl.or.kr/recommend/recommendDivView.do?recommendIdx=152212&division=img | 공공누리 제1유형(출처표시) | 가능 | 2026-12-24 | assets/photos/potato-ladybird.jpg |
-| 11 | 글·사진 | 조리식품의 레시피 DB (식품의약품안전처, 사진은 주소로 불러옴) | https://www.data.go.kr/data/15060073/openapi.do | 이용허락범위 제한 없음 | 가능 | 2026-12-24 | data/lettuce.json, data/crown-daisy.json, data/chicory.json, data/kale.json, data/chard.json, data/potato.json, data/pea.json, data/carrot.json, data/green-onion.json, data/chive.json, data/pepper.json, data/tomato.json, data/eggplant.json, data/cucumber.json, data/pumpkin.json, data/ginger.json, data/corn.json, data/perilla-leaf.json, data/perilla.json, data/sesame.json, data/sweet-potato.json, data/watermelon.json, data/oriental-melon.json, data/seoritae.json, data/kimchi-cabbage.json, data/radish.json, data/mustard.json, data/scallion.json, data/garlic.json, data/onion.json |
+| 11 | 글·사진 | 조리식품의 레시피 DB (식품의약품안전처, 사진은 주소로 불러옴) | https://www.data.go.kr/data/15060073/openapi.do | 이용허락범위 제한 없음 | 가능 | 2026-12-24 | data/lettuce.json, data/crown-daisy.json, data/chicory.json, data/kale.json, data/chard.json, data/potato.json, data/pea.json, data/carrot.json, data/green-onion.json, data/chive.json, data/pepper.json, data/tomato.json, data/eggplant.json, data/cucumber.json, data/pumpkin.json, data/ginger.json, data/corn.json, data/perilla-leaf.json, data/perilla.json, data/sesame.json, data/sweet-potato.json, data/watermelon.json, data/oriental-melon.json, data/seoritae.json, data/kimchi-cabbage.json, data/radish.json, data/garlic.json, data/onion.json |
 | 12 | 자료 | 농약 등록정보 (농촌진흥청 농약안전정보시스템) | https://psis.rda.go.kr/psis/cont/contentMain.ps?menuId=PS00381 | OpenAPI: 출처표시 + 변경금지 / 누리집 저작권 안내(menuId=PS00421): 수익이나 그에 준하는 혜택은 사전 협의·허락 필요 | 사전 협의 필요. 무료 시험 배포는 OpenAPI 조건으로 진행(홍보·수익화를 정하기 전에 다시 확인) | 2026-12-25 | data/lettuce.json, data/crown-daisy.json, data/chicory.json, data/kale.json, data/chard.json, data/potato.json, data/pea.json, data/carrot.json, data/green-onion.json, data/chive.json, data/pepper.json, data/tomato.json, data/eggplant.json, data/cucumber.json, data/pumpkin.json, data/ginger.json, data/corn.json, data/kidney-bean.json, data/perilla-leaf.json, data/perilla.json, data/sesame.json, data/sweet-potato.json, data/watermelon.json, data/oriental-melon.json, data/seoritae.json, data/kimchi-cabbage.json, data/radish.json, data/mustard.json, data/scallion.json, data/garlic.json, data/onion.json |
 | 13 | 자료 | 국가표준식품성분 DB 10.4 (농촌진흥청) | https://koreanfood.rda.go.kr | 공공누리 제1유형(출처표시) | 가능 | 2026-12-23 | data/lettuce.json, data/crown-daisy.json, data/chicory.json, data/kale.json, data/chard.json, data/potato.json, data/pea.json, data/carrot.json, data/green-onion.json, data/chive.json |
 | 14 | 자료 | 단기예보·중기예보 (기상청, 인터넷에서 받아 보임) | https://www.data.go.kr (기상청 단기예보·중기예보 조회서비스) | 공공누리 제1유형(출처표시) | 가능 | 2026-12-23 | weather 가지의 weather.json |
+| 15 | 자료 | 재배 정보 참고 출처: 농촌진흥청·농사로, 지방자치단체 농업 자료, 농촌진흥청 자료를 인용한 기사, 논문, 상추 경험담 블로그. 사실만 우리 말로 다시 쓰고 출처 링크를 단다 | 곳마다의 주소는 앱의 작물 화면과 data 폴더의 JSON 파일에 적음 | 곳마다의 이용 조건은 확인하지 않음 | 확인 필요 | 2026-12-30 | data/*.json |
 
 ## AI로 만든 이미지·영상·음성
 
