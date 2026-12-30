@@ -38,3 +38,16 @@ for cid, (pests, sources) in T.items():
     d["sources"] += [s for s in sources if s[1] not in have]
     with open(path, "w", encoding="utf-8", newline="\n") as f:
         f.write(json.dumps(d, ensure_ascii=False, indent=1) + ("\n" if raw.endswith("\n") else ""))
+
+# 치커리 출처 정리: 제주 자료는 결구상추 부분이 근거다. 검은 덩어리 설명의 상추 연구 자료를 더한다.
+path = "data/chicory.json"
+raw = open(path, encoding="utf-8").read()
+d = json.loads(raw)
+for s in d["sources"]:
+    if s[0] == "병해충 증상 (제주특별자치도 자료)":
+        s[0] = "병해충 증상, 결구상추 (제주특별자치도 자료)"
+SCL = ["균핵병 증상, 상추 (연구 자료)", "https://koreascience.kr/article/JAKO200856450899185.pdf"]
+if SCL[1] not in [u for _, u in d["sources"]]:
+    d["sources"].append(SCL)
+with open(path, "w", encoding="utf-8", newline="\n") as f:
+    f.write(json.dumps(d, ensure_ascii=False, indent=1) + ("\n" if raw.endswith("\n") else ""))

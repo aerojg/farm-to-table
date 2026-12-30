@@ -820,7 +820,7 @@
    "https://www.rda.go.kr/middlePopOpenPopNongsaroDBView.do?no=1511"
   ],
   [
-   "병해충 증상 (제주특별자치도 자료)",
+   "병해충 증상, 결구상추 (제주특별자치도 자료)",
    "https://agri.jeju.go.kr/files/board/%EC%96%91%EC%B1%84%EB%A5%98%EB%B6%84%EC%95%BC01.pdf"
   ],
   [
@@ -850,6 +850,10 @@
   [
    "뿌리응애, 마늘 (농촌진흥청)",
    "https://www.rda.go.kr/middlePopOpenPopNongsaroDBView.do?no=2202"
+  ],
+  [
+   "균핵병 증상, 상추 (연구 자료)",
+   "https://koreascience.kr/article/JAKO200856450899185.pdf"
   ]
  ]
 }
