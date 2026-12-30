@@ -1,6 +1,6 @@
 // Copyright (c) 2026 aerojg. All rights reserved. See LICENSE.
 // 인터넷이 되면 늘 새 것을 받고, 끊겼을 때만 저장해 둔 것을 보여 준다.
-var CACHE = "ftt-v54";
+var CACHE = "ftt-v55";
 var CORE = [
   "./",
   "index.html",
@@ -21,8 +21,8 @@ var CORE = [
   "data/carrot.json",
   "data/green-onion.json",
   "data/chive.json",
-  "data/pepper.json", "data/tomato.json", "data/eggplant.json", "data/cucumber.json", "data/pumpkin.json", "data/ginger.json", "data/corn.json", "data/kidney-bean.json",
-  "assets/drawings/planting-pepper.svg", "assets/drawings/planting-tomato.svg", "assets/drawings/planting-eggplant.svg", "assets/drawings/planting-cucumber.svg", "assets/drawings/planting-pumpkin.svg", "assets/drawings/planting-ginger.svg", "assets/drawings/planting-corn.svg", "assets/drawings/planting-kidney-bean.svg",
+  "data/pepper.json", "data/tomato.json", "data/eggplant.json", "data/cucumber.json", "data/pumpkin.json", "data/ginger.json", "data/corn.json", "data/kidney-bean.json", "data/perilla-leaf.json", "data/perilla.json", "data/sesame.json",
+  "assets/drawings/planting-pepper.svg", "assets/drawings/planting-tomato.svg", "assets/drawings/planting-eggplant.svg", "assets/drawings/planting-cucumber.svg", "assets/drawings/planting-pumpkin.svg", "assets/drawings/planting-ginger.svg", "assets/drawings/planting-corn.svg", "assets/drawings/planting-kidney-bean.svg", "assets/drawings/planting-perilla-leaf.svg", "assets/drawings/planting-perilla.svg", "assets/drawings/planting-sesame.svg",
   "assets/icons/icon-192.png",
   "assets/drawings/bed-leaf.svg",
   "assets/drawings/harvest-lettuce.svg",
